@@ -14,8 +14,8 @@ void main() {
     test('Breeze 2.1, a new app id, Ongaku imported from its backup', () {
       expect(appName, 'Breeze');
       expect(formerAppName, 'Ongaku');
-      expect(ongakuVersion, '3.3.0');
-      expect(ongakuVersionCode, 3304);
+      expect(ongakuVersion, '3.4.0');
+      expect(ongakuVersionCode, 3400);
       expect(androidApplicationId, 'dev.orikami.breeze');
       expect(releaseRepoName, 'breeze');
       expect(updateCheckUrl, contains('/breeze/update/check.json'));

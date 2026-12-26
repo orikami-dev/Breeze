@@ -20,32 +20,20 @@ import 'package:musify/ongaku/l10n/maj_strings.dart';
 /// Copied by hand from `docs/releases/<version>.md` at each release: set
 /// [breezeBundledNotesVersion] to the new version and replace the bullets
 /// (short ones: a few words each).
-const breezeBundledNotesVersion = '3.3.0';
+const breezeBundledNotesVersion = '3.4.0';
 
 const breezeBundledNotes = <String, List<String>>{
   'fr': [
-    'Android TV et Android Auto : le même accueil, avec les mêmes rubriques, dans votre ordre',
-    'Android TV : « Radios » dans la barre, avec vos stations favorites, les genres et les pays',
-    "Android TV : « Personnaliser l'accueil » se règle à la télécommande",
-    "Android Auto : vos mixes, les découvertes de la semaine et « Parce que vous avez écouté » sur l'accueil",
-    'Android TV : humeurs et genres avec leurs icônes dans Explorer, et des radios dans la recherche',
-    'Android TV : ouverture nettement plus rapide, directement au bon format',
-    "Android TV : le lecteur s'ouvre dès que vous choisissez un titre",
-    'Android TV : la carte de Breeze et son logo au démarrage prennent les couleurs du thème choisi',
-    'Lecture : bien moins de demandes à YouTube, et un message clair quand il les limite',
-    'Android TV : « Couche sonore » est maintenant un réglage à part, dans Son',
+    "Android TV : l'accueil montre en grand ce que vous choisissez, avec les rangées juste dessous",
+    "Android TV : la Bibliothèque et Explorer ont un bandeau d'onglets en haut, et le contenu suit la télécommande",
+    "Android TV : bouton « Plus » dans le lecteur, avec le minuteur, la vitesse, l'aléatoire, la répétition, les playlists et le mix",
+    "Android TV : un message clair quand YouTube limite les demandes à l'ouverture d'un lien",
   ],
   'en': [
-    'Android TV and Android Auto: the same Home, with the same sections, in your order',
-    'Android TV: Radios in the side bar, with your favourite stations, genres and countries',
-    'Android TV: Customize Home now works with the remote',
-    'Android Auto: your mixes, Discover Weekly and "Because you listened to" on Home',
-    'Android TV: moods and genres with their icons in Explore, and radio stations in Search',
-    'Android TV: opens much faster, straight in the right format',
-    'Android TV: the player opens as soon as you choose a song',
-    "Android TV: Breeze's card and its opening logo take the colours of the chosen theme",
-    'Playback: far fewer requests to YouTube, and a clear message when it limits them',
-    'Android TV: Sound layer is now its own setting, in Sound',
+    'Android TV: Home shows what you choose in large, with the rows right under it',
+    'Android TV: Library and Explore have a strip of tabs at the top, and the content follows the remote',
+    'Android TV: a More button in the player, with the sleep timer, speed, shuffle, repeat, playlists and mix',
+    'Android TV: a clear message when YouTube limits the requests as a link opens',
   ],
 };
 

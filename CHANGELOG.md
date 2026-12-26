@@ -2,6 +2,13 @@
 
 Studio: ORIKAMI.
 
+## 3.4.0
+
+- Android TV: Home shows what you choose in large, with the rows right under it
+- Android TV: Library and Explore have a strip of tabs at the top, and the content follows the remote
+- Android TV: a More button in the player, with the sleep timer, speed, shuffle, repeat, playlists and mix
+- Android TV: a clear message when YouTube limits the requests as a link opens
+
 ## 3.3.0
 
 - Android TV and Android Auto: the same Home, with the same sections, in your order
