@@ -568,14 +568,17 @@ void main() {
         find.byKey(const ValueKey('breeze-tv-player-lyrics-panel')),
         findsOneWidget,
       );
-      // Right twice: into the lyrics (from the last button).
+      // Right three times (queue, « Plus », then out of the buttons): into
+      // the lyrics.
       await key(tester, LogicalKeyboardKey.arrowRight);
+      await key(tester, LogicalKeyboardKey.arrowRight);
+      expect(inside(const ValueKey('breeze-tv-player-more')), isTrue);
       await key(tester, LogicalKeyboardKey.arrowRight);
       expect(focused()?.debugLabel, 'Breeze TV lyrics');
       // Back: the remote back on the buttons; Back: the player closes.
       await back(tester);
       expect(find.byType(BreezeTvPlayerPage), findsOneWidget);
-      expect(inside(const ValueKey('breeze-tv-player-queue')), isTrue);
+      expect(inside(const ValueKey('breeze-tv-player-more')), isTrue);
       await back(tester);
       expect(find.byType(BreezeTvPlayerPage), findsNothing);
       expect(find.byType(BreezeTvHomePage), findsOneWidget);
