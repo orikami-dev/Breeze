@@ -123,13 +123,10 @@ class TransfertStrings {
   static const _all = <String, Map<String, String>>{
     'en': {
       'title': 'Import a Playlist',
-      'services':
-          'One or more links from Spotify, Deezer, Apple Music, YouTube, SoundCloud, TIDAL, Amazon Music or Qobuz.',
-      'privacy':
-          "{app} can't see your other apps. It only reads links you share or copy.",
+      'services': 'One or more links from Spotify, Deezer, Apple Music, YouTube, SoundCloud, TIDAL, Amazon Music or Qobuz.',
+      'privacy': "{app} can't see your other apps. It only reads links you share or copy.",
       'onThisPhone': 'On This Phone',
-      'howTo':
-          'Open a playlist, then Share > {app}. Or copy its link and come back: the import starts.',
+      'howTo': 'Open a playlist, then Share > {app}. Or copy its link and come back: the import starts.',
       'openFailed': 'Could not open {service}.',
       'fromFile': 'Text or CSV file',
       'linkField': 'Playlist link',
@@ -165,7 +162,8 @@ class TransfertStrings {
       'errLink': 'Not a playlist link.',
       'errNotFound': 'Playlist not found.',
       'errPrivate': 'Private or empty playlist. Make it public.',
-      'errUnreadable': '{service} blocks this link. Import a CSV export instead.',
+      'errUnreadable':
+          '{service} blocks this link. Import a CSV export instead.',
       'errNetwork': 'No connection or service unavailable.',
       'errRateLimited': 'YouTube is busy. Try again in a few minutes.',
       'errFile': 'No song list in this file (text or CSV).',
@@ -191,13 +189,10 @@ class TransfertStrings {
     },
     'fr': {
       'title': 'Importer une playlist',
-      'services':
-          'Un ou plusieurs liens Spotify, Deezer, Apple Music, YouTube, SoundCloud, TIDAL, Amazon Music ou Qobuz.',
-      'privacy':
-          '{app} ne voit pas vos autres apps. Seuls les liens partagés ou copiés sont lus.',
+      'services': 'Un ou plusieurs liens Spotify, Deezer, Apple Music, YouTube, SoundCloud, TIDAL, Amazon Music ou Qobuz.',
+      'privacy': '{app} ne voit pas vos autres apps. Seuls les liens partagés ou copiés sont lus.',
       'onThisPhone': 'Sur ce téléphone',
-      'howTo':
-          "Ouvrez une playlist, puis Partager > {app}. Ou copiez son lien et revenez : l'import démarre.",
+      'howTo': "Ouvrez une playlist, puis Partager > {app}. Ou copiez son lien et revenez : l'import démarre.",
       'openFailed': "Impossible d'ouvrir {service}.",
       'fromFile': 'Fichier texte ou CSV',
       'linkField': 'Lien de la playlist',
@@ -233,7 +228,8 @@ class TransfertStrings {
       'errLink': "Ce lien n'est pas une playlist.",
       'errNotFound': 'Playlist introuvable.',
       'errPrivate': 'Playlist privée ou vide. Rendez-la publique.',
-      'errUnreadable': '{service} bloque ce lien. Importez plutôt un export CSV.',
+      'errUnreadable':
+          '{service} bloque ce lien. Importez plutôt un export CSV.',
       'errNetwork': 'Pas de connexion ou service indisponible.',
       'errRateLimited': 'YouTube est saturé. Réessayez dans quelques minutes.',
       'errFile': 'Aucune liste de titres dans ce fichier (texte ou CSV).',

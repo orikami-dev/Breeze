@@ -240,11 +240,28 @@ class _BreezeTvPageIn extends StatelessWidget {
         color: background,
         child: CustomPaint(
           foregroundPainter: _Veil(animation, background),
-          child: child,
+          child: Padding(padding: BreezeTvBleed.of(context), child: child),
         ),
       ),
     );
   }
+}
+
+/// Breeze 3.4: the shell's pages reach the screen's top and right edges;
+/// their content keeps [insets] from them (the TV's safe area), put around
+/// every page by its transition. Only a picture made for it goes beyond
+/// (the showcase of Accueil). Zero outside the shell (the player).
+class BreezeTvBleed extends InheritedWidget {
+  const BreezeTvBleed({super.key, required this.insets, required super.child});
+
+  final EdgeInsets insets;
+
+  static EdgeInsets of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<BreezeTvBleed>()?.insets ??
+      EdgeInsets.zero;
+
+  @override
+  bool updateShouldNotify(BreezeTvBleed old) => old.insets != insets;
 }
 
 /// A page with another page over it is no longer drawn, from the very

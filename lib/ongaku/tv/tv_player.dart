@@ -9,6 +9,7 @@
  */
 
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:audio_service/audio_service.dart';
@@ -20,17 +21,22 @@ import 'package:musify/models/position_data.dart';
 import 'package:musify/ongaku/l10n/tv_player_strings.dart';
 import 'package:musify/ongaku/l10n/tv_strings.dart';
 import 'package:musify/ongaku/lecteur/ondea_toast.dart';
+import 'package:musify/ongaku/lecteur/playback_rate.dart'
+    show ondeaSavePlaybackRate;
 import 'package:musify/ongaku/lecteur/queue_view.dart'
     show MusifyQueueSource, OndeaQueueSource;
+import 'package:musify/ongaku/lecteur/sleep_clock.dart';
 import 'package:musify/ongaku/tv/tv_capabilities.dart';
 import 'package:musify/ongaku/tv/tv_cirrus.dart';
 import 'package:musify/ongaku/tv/tv_mode.dart';
 import 'package:musify/ongaku/tv/tv_motion.dart';
 import 'package:musify/ongaku/tv/tv_player_layout.dart';
+import 'package:musify/ongaku/tv/tv_player_more.dart';
 import 'package:musify/ongaku/tv/tv_player_panels.dart';
 import 'package:musify/ongaku/tv/tv_widgets.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/router_service.dart';
+import 'package:musify/services/settings_manager.dart' show repeatNotifier;
 import 'package:musify/utilities/mediaitem.dart';
 
 /// How far the progress bar and the remote's ⏪ ⏩ keys move.
@@ -129,6 +135,24 @@ class BreezeTvTransport {
     if (duration != null && target > duration) target = duration;
     await audioHandler.seek(target);
   }
+
+  /// Breeze 3.4: what « Plus » reads and changes.
+  double get speed => audioHandler.audioPlayer.speed;
+  int get queueLength => audioHandler.queue.valueOrNull?.length ?? 0;
+
+  Future<void> setSpeed(double speed) async {
+    await audioHandler.setSpeed(speed);
+    ondeaSavePlaybackRate(speed: speed);
+  }
+
+  Future<void> setShuffle(bool on) => audioHandler.setShuffleMode(
+    on ? AudioServiceShuffleMode.all : AudioServiceShuffleMode.none,
+  );
+
+  Future<void> setRepeat(AudioServiceRepeatMode mode) {
+    repeatNotifier.value = mode;
+    return audioHandler.setRepeatMode(mode);
+  }
 }
 
 /// Moves the song playing by [by].
@@ -149,8 +173,8 @@ enum _Zone { buttons, progress, lyrics, queue }
 ///   choice is kept ([BreezeTvPanels]).
 ///
 /// The remote: the buttons (Précédent, Lecture/Pause where it starts,
-/// Suivant, Favori, Clip with Cirrus installed, Paroles, File d'attente),
-/// Up for the progress bar
+/// Suivant, Favori, Clip with Cirrus installed, Paroles, File d'attente,
+/// Plus: tv_player_more.dart), Up for the progress bar
 /// (Left/Right: 10 s), Right from the last button into the panels; in the
 /// lyrics Up/Down scroll (Down at their end, or Right: the queue), in the
 /// queue Up/Down move, OK plays, OK held (or the menu key) opens the row's
@@ -170,11 +194,12 @@ class BreezeTvPlayerPage extends StatefulWidget {
 }
 
 class _BreezeTvPlayerPageState extends State<BreezeTvPlayerPage> {
-  static const _buttonCount = 7;
+  static const _buttonCount = 8;
   static const _playIndex = 1;
   static const _clipIndex = 4;
   static const _lyricsIndex = 5;
   static const _queueIndex = 6;
+  static const _moreIndex = 7;
 
   final _buttons = [
     for (var i = 0; i < _buttonCount; i++)
@@ -574,7 +599,22 @@ class _BreezeTvPlayerPageState extends State<BreezeTvPlayerPage> {
     );
   }
 
-  Widget _buttonsRow(BuildContext context, MediaItem item) {
+  /// The buttons, smaller together when their column is narrower than they
+  /// are; the label of the one in focus stays at 13 or more on the screen.
+  Widget _buttonsRow(BuildContext context, MediaItem item) => LayoutBuilder(
+    builder: (context, box) {
+      // Three transport buttons, four or five more, and their gaps.
+      final natural = BreezeTvCapabilities.clips.value ? 406.0 : 358.0;
+      final scale = math.min(1, box.maxWidth / natural);
+      return _scaledButtons(context, item, math.max(15, 13 / scale));
+    },
+  );
+
+  Widget _scaledButtons(
+    BuildContext context,
+    MediaItem item,
+    double labelSize,
+  ) {
     final tv = TvStrings.of(context);
     final transport = _transport;
     final id = item.extras?['ytid']?.toString();
@@ -587,6 +627,7 @@ class _BreezeTvPlayerPageState extends State<BreezeTvPlayerPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _TvButton(
+            labelSize: labelSize,
             key: const ValueKey('breeze-tv-player-previous'),
             focusNode: _buttons[0],
             labelAlignment: Alignment.centerLeft,
@@ -601,6 +642,7 @@ class _BreezeTvPlayerPageState extends State<BreezeTvPlayerPage> {
             builder: (context, snapshot) {
               final playing = snapshot.data ?? false;
               return _TvButton(
+                labelSize: labelSize,
                 key: const ValueKey('breeze-tv-player-play'),
                 focusNode: _buttons[_playIndex],
                 autofocus: true,
@@ -613,6 +655,7 @@ class _BreezeTvPlayerPageState extends State<BreezeTvPlayerPage> {
           ),
           gap,
           _TvButton(
+            labelSize: labelSize,
             key: const ValueKey('breeze-tv-player-next'),
             focusNode: _buttons[2],
             icon: Icons.skip_next_rounded,
@@ -627,6 +670,7 @@ class _BreezeTvPlayerPageState extends State<BreezeTvPlayerPage> {
                   id != null &&
                   (isRadio ? isRadioStationLiked(id) : isSongAlreadyLiked(id));
               return _TvButton(
+                labelSize: labelSize,
                 key: const ValueKey('breeze-tv-player-like'),
                 focusNode: _buttons[3],
                 size: 40,
@@ -667,6 +711,7 @@ class _BreezeTvPlayerPageState extends State<BreezeTvPlayerPage> {
               return Padding(
                 padding: const EdgeInsets.only(left: 8),
                 child: _TvButton(
+                  labelSize: labelSize,
                   key: const ValueKey('breeze-tv-player-clip'),
                   focusNode: _buttons[_clipIndex],
                   size: 40,
@@ -681,6 +726,7 @@ class _BreezeTvPlayerPageState extends State<BreezeTvPlayerPage> {
           ),
           gap,
           _TvButton(
+            labelSize: labelSize,
             key: const ValueKey('breeze-tv-player-lyrics'),
             focusNode: _buttons[_lyricsIndex],
             size: 40,
@@ -691,14 +737,31 @@ class _BreezeTvPlayerPageState extends State<BreezeTvPlayerPage> {
           ),
           gap,
           _TvButton(
+            labelSize: labelSize,
             key: const ValueKey('breeze-tv-player-queue'),
             focusNode: _buttons[_queueIndex],
-            labelAlignment: Alignment.centerRight,
             size: 40,
             icon: Icons.queue_music_rounded,
             label: tv.queue,
             active: _panels.queue,
             onTap: () => _toggle(queue: true),
+          ),
+          gap,
+          // Breeze 3.4 (Orikami, 2026-12-27): lit while the sleep timer
+          // runs.
+          ValueListenableBuilder<SleepState>(
+            valueListenable: OndeaSleepClock.state,
+            builder: (context, sleep, _) => _TvButton(
+              labelSize: labelSize,
+              key: const ValueKey('breeze-tv-player-more'),
+              focusNode: _buttons[_moreIndex],
+              labelAlignment: Alignment.centerRight,
+              size: 40,
+              icon: Icons.more_horiz_rounded,
+              label: TvPlayerStrings.of(context).more,
+              active: sleep is! SleepOff,
+              onTap: () => unawaited(showBreezeTvPlayerMore(context, item)),
+            ),
           ),
         ],
       ),
@@ -716,6 +779,7 @@ class _TvButton extends StatelessWidget {
     required this.label,
     required this.onTap,
     required this.focusNode,
+    required this.labelSize,
     this.size = 44,
     this.active = false,
     this.autofocus = false,
@@ -730,6 +794,7 @@ class _TvButton extends StatelessWidget {
   final String label;
   final VoidCallback? onTap;
   final FocusNode focusNode;
+  final double labelSize;
   final double size;
   final bool active;
   final bool autofocus;
@@ -740,7 +805,8 @@ class _TvButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final primary = Theme.of(context).colorScheme.primary;
-    final labelHeight = MediaQuery.textScalerOf(context).scale(15) * 1.35;
+    final labelHeight =
+        MediaQuery.textScalerOf(context).scale(labelSize) * 1.35;
     return BreezeTvPressable(
       focusNode: focusNode,
       autofocus: autofocus,
@@ -796,9 +862,9 @@ class _TvButton extends StatelessWidget {
                       label,
                       key: const ValueKey('breeze-tv-player-label'),
                       maxLines: 1,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: 'Inter',
-                        fontSize: 15,
+                        fontSize: labelSize,
                         fontWeight: FontWeight.w700,
                         color: Colors.white,
                       ),

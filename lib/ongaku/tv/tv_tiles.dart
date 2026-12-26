@@ -86,24 +86,15 @@ Widget breezeTvMoodShelf(
 }
 
 /// The sixteen genres.
-Widget breezeTvGenreShelf(
-  BuildContext context, {
-  Key? key,
-  required String title,
-}) {
+List<BreezeTvTile> breezeTvGenreTiles(BuildContext context) {
   final strings = NavigationStrings.of(context);
-  return breezeTvTileShelf(
-    context,
-    key: key,
-    title: title,
-    tiles: [
-      for (final genre in ondeaGenres)
-        (
-          title: strings.genre(genre.key),
-          icon: genre.icon,
-          colors: genre.colors,
-          open: () => context.push('$ondeaExplorePath/genre/${genre.key}'),
-        ),
-    ],
-  );
+  return [
+    for (final genre in ondeaGenres)
+      (
+        title: strings.genre(genre.key),
+        icon: genre.icon,
+        colors: genre.colors,
+        open: () => context.push('$ondeaExplorePath/genre/${genre.key}'),
+      ),
+  ];
 }

@@ -586,27 +586,25 @@ class OngakuCoverImage extends StatelessWidget {
   final String? url;
   final BoxFit fit;
 
+  /// Breeze 3.1.1: on a TV, decoded at the size shown, never whole (a
+  /// 1280 px cover in a 130 dp card is 3.5 MB of graphics memory).
+  static ImageProvider sized(String url, Size box, double devicePixelRatio) {
+    final provider = ArtworkProvider.get(url);
+    final size = breezeTvDecodeSize(box.width, box.height, devicePixelRatio);
+    return size == null
+        ? provider
+        : ResizeImage(provider, width: size.width, height: size.height);
+  }
+
   @override
   Widget build(BuildContext context) {
     final url = this.url;
     if (url == null || url.isEmpty) return const _CoverPlaceholder();
-    final provider = ArtworkProvider.get(url);
-    if (!BreezeTvMotion.lite) return _image(provider);
-    // Breeze 3.1.1: on a TV, decoded at the size shown, never whole (a
-    // 1280 px cover in a 130 dp card is 3.5 MB of graphics memory).
+    if (!BreezeTvMotion.lite) return _image(ArtworkProvider.get(url));
     return LayoutBuilder(
-      builder: (context, box) {
-        final size = breezeTvDecodeSize(
-          box.maxWidth,
-          box.maxHeight,
-          MediaQuery.devicePixelRatioOf(context),
-        );
-        return _image(
-          size == null
-              ? provider
-              : ResizeImage(provider, width: size.width, height: size.height),
-        );
-      },
+      builder: (context, box) => _image(
+        sized(url, box.biggest, MediaQuery.devicePixelRatioOf(context)),
+      ),
     );
   }
 

@@ -39,6 +39,8 @@ import 'package:musify/ongaku/radio/radio_cache.dart';
 import 'package:musify/ongaku/radio/radio_library.dart';
 import 'package:musify/ongaku/radio/radio_page.dart';
 import 'package:musify/ongaku/screens/ongaku_home_page.dart';
+import 'package:musify/ongaku/screens/ongaku_library_page.dart'
+    show ongakuHiddenLibraryCategories;
 import 'package:musify/ongaku/search/unified_search.dart';
 import 'package:musify/ongaku/search/voice_search.dart';
 import 'package:musify/ongaku/theme/ongaku_palettes.dart';
@@ -56,6 +58,7 @@ import 'package:musify/ongaku/tv/tv_radio.dart';
 import 'package:musify/ongaku/tv/tv_search.dart';
 import 'package:musify/ongaku/tv/tv_settings.dart';
 import 'package:musify/ongaku/tv/tv_shell.dart';
+import 'package:musify/ongaku/tv/tv_showcase.dart';
 import 'package:musify/ongaku/tv/tv_widgets.dart';
 import 'package:musify/ongaku/widgets/ongaku_settings_ui.dart';
 import 'package:musify/screens/settings_page.dart';
@@ -459,7 +462,7 @@ void main() {
       await _pump(tester);
       expect(find.byType(BreezeTvExplorePage), findsOneWidget);
       expect(inRail(), isFalse);
-      expect(inside(const ValueKey('breeze-tv-hero-play')), isTrue);
+      expect(inside(const ValueKey('breeze-tv-pill-releases')), isTrue);
     });
   });
 
@@ -768,6 +771,16 @@ void main() {
   testWidgets('the remote is never lost: after Back, a closed list, the '
       'player, a tab and back, Settings', (tester) async {
     await tester.runAsync(() async {
+      // A playlist, so Bibliothèque has a card.
+      userCustomPlaylists.value = [
+        {
+          'ytid': 'customId-focus',
+          'title': 'Playlist',
+          'source': 'user-created',
+          'list': <Map>[],
+        },
+      ];
+      addTearDown(() => userCustomPlaylists.value = []);
       audioHandler.mediaItem.add(
         const MediaItem(id: 'tv-focus', title: 'Titre', artist: 'Artiste'),
       );
@@ -900,6 +913,7 @@ void main() {
       await railTo('breeze-tv-tab-${OndeaBranch.library}');
       await key(tester, LogicalKeyboardKey.select);
       await _pump(tester);
+      await key(tester, LogicalKeyboardKey.arrowDown);
       final libraryCard = focused();
       await key(tester, LogicalKeyboardKey.select);
       await _pump(tester);
@@ -957,6 +971,123 @@ void main() {
       await _pump(tester);
       expect(find.byType(BreezeTvSettings), findsOneWidget);
       await walk(tester, 'settings');
+    });
+  });
+
+  // Breeze 3.4 (Orikami, 2026-12-27): elements of Cirrus in Breeze.
+  testWidgets('Accueil, the showcase: the card is shown large once the remote '
+      'rests on it, the song playing comes back with the buttons', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      audioHandler.mediaItem.add(
+        const MediaItem(id: 'tv-show', title: 'Titre joué', artist: 'Artiste'),
+      );
+      addTearDown(() => audioHandler.mediaItem.add(null));
+      await start(tester);
+      final header = find.byType(BreezeTvShowcaseHeader);
+      Finder says(String text) =>
+          find.descendant(of: header, matching: find.text(text));
+      final showcase = BreezeTvShowcase.maybeOf(tester.element(header))!;
+      expect(says('Titre joué'), findsOneWidget);
+      expect(inside(const ValueKey('breeze-tv-hero-play')), isTrue);
+      await downTo(tester, 'breeze-tv-home-recent');
+      // Not at once: a row crossed quickly changes nothing.
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump();
+      final before = showcase.card?.title;
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(item(), 2);
+      expect(showcase.card?.title, before);
+      await _pump(tester, frames: 24);
+      expect(showcase.card?.title, userRecentlyPlayed.value[2]['title']);
+      expect(says(showcase.card!.title), findsOneWidget);
+      // The showcase keeps its place; the page scrolls under it.
+      expect(tester.getTopLeft(header).dy, lessThan(40));
+      for (var i = 0; i < 9; i++) {
+        await key(tester, LogicalKeyboardKey.arrowUp);
+      }
+      await _pump(tester, frames: 24);
+      expect(inside(const ValueKey('breeze-tv-hero-play')), isTrue);
+      expect(showcase.card, isNull);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  testWidgets('the strip of Bibliothèque: the content follows the remote at '
+      'rest, Down enters it, Up and Back come back to the pill', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      userLikedSongsList.value = _songs('lk', 6);
+      addTearDown(() => userLikedSongsList.value = []);
+      await start(tester, path: '/library');
+      bool pill(String id) => inside(ValueKey('breeze-tv-pill-$id'));
+      Finder shown(String id) => find.byKey(ValueKey('breeze-tv-strip-$id'));
+      expect(pill('playlists'), isTrue);
+      expect(shown('playlists'), findsOneWidget);
+      // The next pills, quickly: the content waits.
+      for (var i = 0; i < 4; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(pill('liked'), isTrue);
+      expect(shown('playlists'), findsOneWidget);
+      await _pump(tester, frames: 24);
+      expect(shown('liked'), findsOneWidget);
+      expect(pill('liked'), isTrue);
+      // Into the songs, back up; again, and Back.
+      await key(tester, LogicalKeyboardKey.arrowDown);
+      expect(inside(const ValueKey('breeze-tv-list-play')), isTrue);
+      await key(tester, LogicalKeyboardKey.arrowUp);
+      expect(pill('liked'), isTrue);
+      await key(tester, LogicalKeyboardKey.arrowDown);
+      await key(tester, LogicalKeyboardKey.arrowDown);
+      await back(tester);
+      expect(pill('liked'), isTrue);
+      // Back again: the rail; Right: the pill it had.
+      await back(tester);
+      expect(inRail(), isTrue);
+      await key(tester, LogicalKeyboardKey.arrowRight);
+      expect(pill('liked'), isTrue);
+      // Down before the rest: the content of that pill at once.
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(pill('songs'), isTrue);
+      await key(tester, LogicalKeyboardKey.arrowDown);
+      expect(shown('songs'), findsOneWidget);
+      expect(inside(const ValueKey('breeze-tv-list-play')), isTrue);
+      await key(tester, LogicalKeyboardKey.arrowUp);
+      // Left on the first pill: the rail.
+      for (var i = 0; i < 3; i++) {
+        await key(tester, LogicalKeyboardKey.arrowLeft);
+      }
+      expect(pill('playlists'), isTrue);
+      await key(tester, LogicalKeyboardKey.arrowLeft);
+      expect(inRail(), isTrue);
+
+      // What the phone hides is hidden here too; offline, only what plays.
+      await key(tester, LogicalKeyboardKey.arrowRight);
+      expect(pill('playlists'), isTrue);
+      // Its content not shown yet: the remote goes to the one that is.
+      expect(shown('songs'), findsOneWidget);
+      ongakuHiddenLibraryCategories.value = const ['playlists'];
+      addTearDown(() => ongakuHiddenLibraryCategories.value = const []);
+      await _pump(tester);
+      expect(
+        find.byKey(const ValueKey('breeze-tv-pill-playlists')),
+        findsNothing,
+      );
+      expect(shown('songs'), findsOneWidget);
+      expect(pill('songs'), isTrue);
+      offlineMode.value = true;
+      await _pump(tester);
+      for (final id in ['albums', 'liked', 'recents', 'added']) {
+        expect(find.byKey(ValueKey('breeze-tv-pill-$id')), findsNothing);
+      }
+      expect(pill('songs'), isTrue);
+      expect(tester.takeException(), isNull);
     });
   });
 
@@ -1489,7 +1620,41 @@ void main() {
               'image': _shotCovers[9],
               'list': songs.take(4).toList(),
             },
+            for (final (i, title) in const [
+              'Route de nuit',
+              'Cuisine du dimanche',
+              'Pluie fine',
+              'Été 2026',
+              'Vieux vinyles',
+              'Au calme',
+            ].indexed)
+              {
+                'ytid': 'customId-tv${i + 3}',
+                'title': title,
+                'source': 'user-created',
+                'image': _shotCovers[i],
+                'list': songs.take(3 + i).toList(),
+              },
           ];
+          userLikedPlaylists.value = [
+            for (final (i, title) in const [
+              'Lumières',
+              'Grand large',
+              'Sable et sel',
+              "L'heure bleue",
+              'Mirages',
+              'Hors saison',
+              'Second souffle',
+            ].indexed)
+              {
+                'ytid': 'MPREshot$i',
+                'title': title,
+                'artist': songs[i]['artist'],
+                'image': _shotCovers[(i * 3 + 2) % _shotCovers.length],
+                'isAlbum': true,
+              },
+          ];
+          addTearDown(() => userLikedPlaylists.value = []);
           await start(tester, mode: mode);
           // Home: the hero, then the remote on the first card below it.
           await _capture(tester, 'tv-home-hero-$m');
@@ -1547,32 +1712,32 @@ void main() {
           await key(tester, LogicalKeyboardKey.arrowDown);
           await _pump(tester);
           await _capture(tester, 'tv-radios-country-$m');
-          NavigationManager.router.go('/explore');
-          await _pump(tester);
-          await back(tester);
-          if (!inRail()) await back(tester);
-          await key(tester, LogicalKeyboardKey.arrowRight);
-          await downTo(tester, 'breeze-tv-explore-moods');
-          await _pump(tester);
-          await _capture(tester, 'tv-explore-moods-$m');
-          await key(tester, LogicalKeyboardKey.arrowDown);
-          await _pump(tester);
-          await _capture(tester, 'tv-explore-genres-$m');
-          for (var i = 0; i < 8; i++) {
-            await key(tester, LogicalKeyboardKey.arrowUp);
-          }
-          for (final (path, name) in [
-            ('/explore', 'explore'),
-            ('/library', 'library'),
+          // Breeze 3.4: Explorer and Bibliothèque, a pill then its content.
+          for (final (path, name, pills) in [
+            ('/explore', 'explore', 10),
+            ('/library', 'library', 10),
           ]) {
             NavigationManager.router.go(path);
             await _pump(tester);
             await back(tester);
             if (!inRail()) await back(tester);
             await key(tester, LogicalKeyboardKey.arrowRight);
-            await key(tester, LogicalKeyboardKey.arrowDown);
             await _pump(tester);
             await _capture(tester, 'tv-$name-$m');
+            for (var i = 1; i < pills; i++) {
+              await key(tester, LogicalKeyboardKey.arrowRight);
+              await _pump(tester, frames: 24);
+              await _capture(tester, 'tv-$name-pill-$i-$m');
+            }
+            for (var i = 1; i < pills; i++) {
+              await key(tester, LogicalKeyboardKey.arrowLeft);
+            }
+            await _pump(tester, frames: 24);
+            await key(tester, LogicalKeyboardKey.arrowDown);
+            await key(tester, LogicalKeyboardKey.arrowRight);
+            await _pump(tester);
+            await _capture(tester, 'tv-$name-in-$m');
+            await key(tester, LogicalKeyboardKey.arrowUp);
           }
           NavigationManager.router.go('/search');
           await _pump(tester);

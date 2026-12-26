@@ -232,22 +232,26 @@ class MixCover extends StatelessWidget {
 class ShuffleMixCover extends StatelessWidget {
   const ShuffleMixCover({super.key});
 
-  @override
-  Widget build(BuildContext context) {
+  static List<Color> colorsOf(BuildContext context) {
     final primary = Theme.of(context).colorScheme.primary;
     final hsl = HSLColor.fromColor(primary);
+    return [
+      primary,
+      hsl
+          .withHue((hsl.hue + 40) % 360)
+          .withLightness((hsl.lightness * 0.7).clamp(0.15, 0.6))
+          .toColor(),
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            primary,
-            hsl
-                .withHue((hsl.hue + 40) % 360)
-                .withLightness((hsl.lightness * 0.7).clamp(0.15, 0.6))
-                .toColor(),
-          ],
+          colors: colorsOf(context),
         ),
       ),
       child: const Center(

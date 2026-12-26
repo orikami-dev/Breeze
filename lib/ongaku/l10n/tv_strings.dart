@@ -71,6 +71,9 @@ class TvStrings {
   String get likedSongs => _t('likedSongs');
   String get pinned => _t('pinned');
   String get recentlyAdded => _t('recentlyAdded');
+
+  /// Breeze 3.4: the last pill of the library's strip.
+  String get others => _t('others');
   String get newRelease => _t('newRelease');
   String get mix => _t('mix');
   String get remoteHint => _t('remoteHint');
@@ -132,6 +135,7 @@ class TvStrings {
       'likedSongs': 'Favourites',
       'pinned': 'Pinned',
       'recentlyAdded': 'Recently Added',
+      'others': 'More',
       'newRelease': 'New Release',
       'mix': 'Mix',
       'remoteHint': 'Hold OK for more',
@@ -187,6 +191,7 @@ class TvStrings {
       'likedSongs': 'Favoris',
       'pinned': 'Épinglés',
       'recentlyAdded': 'Ajoutés récemment',
+      'others': 'Autres',
       'newRelease': 'Nouveauté',
       'mix': 'Mix',
       'remoteHint': "Maintenez OK pour plus d'options",
@@ -242,6 +247,7 @@ class TvStrings {
       'likedSongs': 'Favoriten',
       'pinned': 'Angeheftet',
       'recentlyAdded': 'Kürzlich hinzugefügt',
+      'others': 'Weitere',
       'newRelease': 'Neu',
       'mix': 'Mix',
       'remoteHint': 'OK halten für mehr',
@@ -286,6 +292,7 @@ class TvStrings {
       'likedSongs': 'Favoritos',
       'pinned': 'Fijados',
       'recentlyAdded': 'Añadidos recientemente',
+      'others': 'Más',
       'newRelease': 'Novedad',
       'mix': 'Mix',
       'remoteHint': 'Mantén OK para más',
@@ -330,6 +337,7 @@ class TvStrings {
       'likedSongs': 'Preferiti',
       'pinned': 'Fissati',
       'recentlyAdded': 'Aggiunti di recente',
+      'others': 'Altro',
       'newRelease': 'Novità',
       'mix': 'Mix',
       'remoteHint': 'Tieni premuto OK per altro',
@@ -374,6 +382,7 @@ class TvStrings {
       'likedSongs': 'Favoritos',
       'pinned': 'Fixados',
       'recentlyAdded': 'Adicionados recentemente',
+      'others': 'Mais',
       'newRelease': 'Novidade',
       'mix': 'Mix',
       'remoteHint': 'Mantenha OK para mais',

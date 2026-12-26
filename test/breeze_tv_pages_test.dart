@@ -383,20 +383,11 @@ void main() {
       'in view, Back comes back to the card', (tester) async {
     await tester.runAsync(() async {
       await start(tester, path: '/library');
-      // Library > Playlists shelf: the playlist's card.
-      for (
-        var i = 0;
-        i < 6 &&
-            around<BreezeTvRow>() !=
-                const ValueKey('breeze-tv-library-playlists');
-        i++
-      ) {
-        await key(tester, LogicalKeyboardKey.arrowDown);
-      }
-      expect(
-        around<BreezeTvRow>(),
-        const ValueKey('breeze-tv-library-playlists'),
-      );
+      // Library > Playlists (the first pill): the playlist's card.
+      expect(inside(const ValueKey('breeze-tv-pill-playlists')), isTrue);
+      await key(tester, LogicalKeyboardKey.arrowDown);
+      expect(rowKey(), 'breeze-tv-grid-0');
+      expect(item(), 0);
       await key(tester, LogicalKeyboardKey.select);
       await _pump(tester);
       expect(find.byType(BreezeTvPlaylistPage), findsOneWidget);
@@ -447,10 +438,7 @@ void main() {
       // Back: the library again, the remote on the playlist's card.
       await back(tester);
       expect(find.byType(BreezeTvPlaylistPage), findsNothing);
-      expect(
-        around<BreezeTvRow>(),
-        const ValueKey('breeze-tv-library-playlists'),
-      );
+      expect(rowKey(), 'breeze-tv-grid-0');
       expect(item(), 0);
       expect(tester.takeException(), isNull);
     });
@@ -540,16 +528,11 @@ void main() {
       'songs, Back comes back to the chart card', (tester) async {
     await tester.runAsync(() async {
       await start(tester, path: '/explore');
-      // Explorer > Classements: the third card (US).
-      for (
-        var i = 0;
-        i < 4 &&
-            around<BreezeTvRow>() != const ValueKey('breeze-tv-explore-charts');
-        i++
-      ) {
-        await key(tester, LogicalKeyboardKey.arrowDown);
-      }
-      expect(around<BreezeTvRow>(), const ValueKey('breeze-tv-explore-charts'));
+      // Explorer > Classements (the second pill): the third card (US).
+      await key(tester, LogicalKeyboardKey.arrowRight);
+      expect(inside(const ValueKey('breeze-tv-pill-charts')), isTrue);
+      await key(tester, LogicalKeyboardKey.arrowDown);
+      expect(rowKey(), 'breeze-tv-grid-0');
       await key(tester, LogicalKeyboardKey.arrowRight);
       await key(tester, LogicalKeyboardKey.arrowRight);
       expect(item(), 2);
@@ -582,7 +565,8 @@ void main() {
       // Back: Explorer, the remote on the US chart card.
       await back(tester);
       expect(find.byType(BreezeTvBrowsePage), findsNothing);
-      expect(around<BreezeTvRow>(), const ValueKey('breeze-tv-explore-charts'));
+      expect(inside(const ValueKey('breeze-tv-strip-charts')), isTrue);
+      expect(rowKey(), 'breeze-tv-grid-0');
       expect(item(), 2);
     });
   });

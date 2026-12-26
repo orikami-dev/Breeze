@@ -31,9 +31,13 @@ import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/l10n/tv_strings.dart';
 import 'package:musify/ongaku/playlists/playlists_store.dart'
     show smartItemsAtRoot;
+import 'package:musify/ongaku/screens/ongaku_library_page.dart'
+    show ongakuRecentlyAdded;
 import 'package:musify/ongaku/tv/tv_actions.dart';
 import 'package:musify/ongaku/tv/tv_lists.dart';
 import 'package:musify/ongaku/tv/tv_player.dart' show BreezeTvTransport;
+import 'package:musify/ongaku/tv/tv_strip.dart' show BreezeTvStripActions;
+import 'package:musify/ongaku/tv/tv_tiles.dart' show BreezeTvTile;
 import 'package:musify/ongaku/tv/tv_widgets.dart';
 import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
 import 'package:musify/services/playlists_manager.dart';
@@ -62,11 +66,40 @@ class BreezeTvGridItem {
 
 /// A part of a grid page, under its own title.
 class BreezeTvGridSection {
-  const BreezeTvGridSection({this.title, required this.items});
+  const BreezeTvGridSection({
+    this.title,
+    required this.items,
+    this.wide = false,
+  });
 
   final String? title;
   final List<BreezeTvGridItem> items;
+
+  /// Breeze 3.4: wide cards (moods, genres, charts), as large as the lines
+  /// allow.
+  final bool wide;
 }
+
+/// Breeze 3.4: wide coloured tiles as the cards of a grid.
+BreezeTvGridSection breezeTvTileSection(
+  List<BreezeTvTile> tiles, {
+  String? title,
+}) => BreezeTvGridSection(
+  title: title,
+  wide: true,
+  items: [
+    for (final tile in tiles)
+      BreezeTvGridItem(
+        artwork: BreezeTvTileArt(
+          colors: tile.colors,
+          icon: tile.icon,
+          label: tile.title,
+        ),
+        title: tile.title,
+        onTap: tile.open,
+      ),
+  ],
+);
 
 /// A page of collections on a TV.
 class BreezeTvGridView extends StatelessWidget {
@@ -105,6 +138,17 @@ class BreezeTvGridView extends StatelessWidget {
     return (room / (TvMetrics.card + TvMetrics.gap)).floor().clamp(2, 12);
   }
 
+  /// Wide cards per line in [width], and how wide they are to fill it.
+  static (int, double) wideFor(double width) {
+    final room =
+        width - TvMetrics.pageStart - TvMetrics.pageEnd + TvMetrics.gap;
+    final columns = (room / (TvMetrics.wideCard + TvMetrics.gap)).round().clamp(
+      2,
+      8,
+    );
+    return (columns, room / columns - TvMetrics.gap);
+  }
+
   @override
   Widget build(BuildContext context) {
     final tv = TvStrings.of(context);
@@ -117,7 +161,8 @@ class BreezeTvGridView extends StatelessWidget {
       backgroundColor: Colors.transparent,
       body: LayoutBuilder(
         builder: (context, constraints) {
-          final columns = columnsFor(constraints.maxWidth);
+          final square = columnsFor(constraints.maxWidth);
+          final (wide, wideWidth) = wideFor(constraints.maxWidth);
           // Section titles and lines of cards, in the order of the page.
           final entries = <Object>[];
           for (final section in sections) {
@@ -126,16 +171,36 @@ class BreezeTvGridView extends StatelessWidget {
             if (name != null && name.isNotEmpty && sections.length > 1) {
               entries.add(name);
             }
+            final columns = section.wide ? wide : square;
             for (var i = 0; i < section.items.length; i += columns) {
-              entries.add(
-                section.items.sublist(
+              entries.add((
+                items: section.items.sublist(
                   i,
                   (i + columns).clamp(0, section.items.length),
                 ),
-              );
+                wide: section.wide,
+              ));
             }
           }
-          final firstLine = entries.indexWhere((e) => e is List);
+          final firstLine = entries.indexWhere((e) => e is _Line);
+          // Breeze 3.4: under a strip, which names the page.
+          final strip = BreezeTvStripScope.maybeOf(context) != null;
+          final buttons = [
+            BreezeTvButton(
+              key: const ValueKey('breeze-tv-list-play'),
+              autofocus: true,
+              icon: Icons.play_arrow_rounded,
+              label: tv.play,
+              onTap: onPlay,
+            ),
+            if (onShuffle != null)
+              BreezeTvButton(
+                key: const ValueKey('breeze-tv-list-shuffle'),
+                icon: Icons.shuffle_rounded,
+                label: tv.shuffle,
+                onTap: onShuffle,
+              ),
+          ];
           return BreezeTvPage(
             band: 120,
             keepStart: true,
@@ -143,39 +208,31 @@ class BreezeTvGridView extends StatelessWidget {
             lazyBuilder: (context, index) {
               final entry = entries[index];
               if (entry is String) return _SectionTitle(entry);
+              final line = entry as _Line;
               return _GridLine(
                 key: ValueKey('breeze-tv-grid-$index'),
-                items: entry as List<BreezeTvGridItem>,
+                items: line.items,
+                wideWidth: line.wide ? wideWidth : null,
                 autofocus: !header && index == firstLine,
               );
             },
             footer: [if (entries.isNotEmpty) BreezeTvHint(tv.remoteHint)],
             children: [
-              if (header)
+              if (header && strip)
+                BreezeTvStripActions(
+                  key: const ValueKey('breeze-tv-list-header'),
+                  buttons: buttons,
+                )
+              else if (header)
                 BreezeTvHero(
                   key: const ValueKey('breeze-tv-list-header'),
                   size: 120,
                   artwork: artwork,
                   eyebrow: eyebrow ?? '',
                   title: title,
-                  buttons: [
-                    BreezeTvButton(
-                      key: const ValueKey('breeze-tv-list-play'),
-                      autofocus: true,
-                      icon: Icons.play_arrow_rounded,
-                      label: tv.play,
-                      onTap: onPlay,
-                    ),
-                    if (onShuffle != null)
-                      BreezeTvButton(
-                        key: const ValueKey('breeze-tv-list-shuffle'),
-                        icon: Icons.shuffle_rounded,
-                        label: tv.shuffle,
-                        onTap: onShuffle,
-                      ),
-                  ],
+                  buttons: buttons,
                 )
-              else
+              else if (!strip)
                 BreezeTvTitle(title),
               if (message != null)
                 BreezeTvMessage(
@@ -224,27 +281,51 @@ class _SectionTitle extends StatelessWidget {
   }
 }
 
+typedef _Line = ({List<BreezeTvGridItem> items, bool wide});
+
 /// One line of a grid: a row of the page whose cards keep their column.
 class _GridLine extends StatelessWidget {
-  const _GridLine({super.key, required this.items, this.autofocus = false});
+  const _GridLine({
+    super.key,
+    required this.items,
+    this.wideWidth,
+    this.autofocus = false,
+  });
 
   final List<BreezeTvGridItem> items;
+
+  /// The width of its cards when they are wide ones.
+  final double? wideWidth;
   final bool autofocus;
 
   @override
   Widget build(BuildContext context) {
+    final width = wideWidth ?? TvMetrics.card;
+    final aspectRatio = wideWidth == null ? 1.0 : 1.8;
+    // A wide tile has its title written on it.
+    final titled = wideWidth == null;
     return BreezeTvRow.custom(
       grid: true,
       itemCount: items.length,
       child: SizedBox(
-        height: BreezeTvCard.shelfHeight(context),
+        height: BreezeTvCard.shelfHeight(
+          context,
+          width: width,
+          aspectRatio: aspectRatio,
+          titled: titled,
+        ),
         child: Padding(
           padding: const EdgeInsets.only(left: TvMetrics.pageStart),
           child: Row(
+            // Cards with and without a subtitle side by side: their covers
+            // on one line.
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               for (final (index, item) in items.indexed)
                 Padding(
-                  padding: const EdgeInsets.only(right: TvMetrics.gap),
+                  padding: EdgeInsets.only(
+                    right: index < items.length - 1 ? TvMetrics.gap : 0,
+                  ),
                   child: BreezeTvRowItem(
                     index: index,
                     child: Builder(
@@ -252,6 +333,9 @@ class _GridLine extends StatelessWidget {
                         final onMenu = item.onMenu;
                         return BreezeTvCard(
                           autofocus: autofocus && index == 0,
+                          width: width,
+                          aspectRatio: aspectRatio,
+                          titled: titled,
                           artwork: item.artwork,
                           title: item.title,
                           subtitle: item.subtitle,
@@ -421,7 +505,8 @@ BreezeTvGridItem breezeTvLibraryItem(
 class BreezeTvLibraryGridPage extends StatelessWidget {
   const BreezeTvLibraryGridPage({super.key, required this.kind});
 
-  /// `playlists`, `artists` or `albums`.
+  /// `playlists`, `artists`, `albums` or (Breeze 3.4) `added`: what was
+  /// added lately.
   final String kind;
 
   @override
@@ -434,9 +519,15 @@ class BreezeTvLibraryGridPage extends StatelessWidget {
         userCustomPlaylists,
         userLikedPlaylists,
         userPlaylistFolders,
+        pinnedPlaylistIds,
       ]),
       builder: (context, _) {
         final offline = offlineMode.value;
+        final tv = TvStrings.of(context);
+        // Breeze 3.4: the pinned items first, under their own title.
+        final pinned = kind == 'playlists'
+            ? resolvePinnedPlaylists(pinnedPlaylistIds.value)
+            : const <Map>[];
         final List<Map> items;
         final String title;
         final String empty;
@@ -451,6 +542,16 @@ class BreezeTvLibraryGridPage extends StatelessWidget {
                 .toList();
             title = l10n.albums;
             empty = strings.libNoAlbums;
+          case 'added':
+            items = offline
+                ? const []
+                : ongakuRecentlyAdded(
+                    liked: userLikedPlaylists.value.whereType<Map>().toList(),
+                    custom: userCustomPlaylists.value.whereType<Map>().toList(),
+                    limit: 24,
+                  );
+            title = tv.recentlyAdded;
+            empty = NavigationStrings.of(context).nothingHere;
           default:
             items = [
               ...userPlaylistFolders.value.whereType<Map>(),
@@ -465,7 +566,15 @@ class BreezeTvLibraryGridPage extends StatelessWidget {
         return BreezeTvGridView(
           title: title,
           sections: [
+            if (pinned.isNotEmpty)
+              BreezeTvGridSection(
+                title: tv.pinned,
+                items: [
+                  for (final item in pinned) breezeTvLibraryItem(context, item),
+                ],
+              ),
             BreezeTvGridSection(
+              title: pinned.isEmpty ? null : title,
               items: [
                 for (final item in items)
                   breezeTvLibraryItem(context, item, round: kind == 'artists'),

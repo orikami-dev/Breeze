@@ -62,8 +62,9 @@ class BreezeTvPlayerGeometry {
       math.max(0, size.width - safe.horizontal),
       math.max(0, size.height - safe.vertical),
     );
-    // The player column beside the panels: room for its six buttons.
-    final side = (content.width * 0.36).clamp(312.0, 420.0);
+    // The player column beside the panels: room for its eight
+    // buttons.
+    final side = (content.width * 0.36).clamp(340.0, 420.0);
     final room = content.width - side - breezeTvPanelGap;
     return BreezeTvPlayerGeometry(
       safe: safe,

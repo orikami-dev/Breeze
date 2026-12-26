@@ -34,6 +34,8 @@ import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/tv/tv_mode.dart';
 import 'package:musify/ongaku/tv/tv_motion.dart';
 import 'package:musify/ongaku/tv/tv_shell.dart' show breezeTvFirstFocus;
+import 'package:musify/ongaku/tv/tv_showcase.dart'
+    show BreezeTvShowcase, BreezeTvShowcaseItem;
 
 /// Sizes for a screen seen from the sofa (960 x 540 dp).
 ///
@@ -107,10 +109,20 @@ class BreezeTvPage extends StatefulWidget {
     this.footer = const [],
     this.band = TvMetrics.band,
     this.keepStart = false,
+    this.header,
+    this.backdrop,
   });
 
   final List<Widget> children;
   final EdgeInsets padding;
+
+  /// Breeze 3.4: stays above the rows, which scroll under it (the showcase
+  /// of Accueil). Its rows come before [children]'s.
+  final Widget? header;
+
+  /// Breeze 3.4: behind the page; it may go beyond its edges
+  /// ([BreezeTvBleed]).
+  final Widget? backdrop;
 
   /// Breeze 3.1: [lazyCount] rows built by [lazyBuilder] when they come
   /// into view, after [children] (the songs of a playlist, the lines of a
@@ -130,10 +142,18 @@ class BreezeTvPage extends StatefulWidget {
 
   /// The page the remote is on, or the one in view: brings the remote back
   /// into it (from the rail). False when no TV page is in view.
-  static bool focusVisible() {
+  ///
+  /// Breeze 3.4: a page under a strip ([BreezeTvStripScope]) gives it back
+  /// the remote if it had it last, but not [fromStrip].
+  static bool focusVisible({bool fromStrip = false}) {
     for (final page in _BreezeTvPageState._pages.toList().reversed) {
       if (page._showing) {
-        page.focusContent();
+        final strip = page._strip;
+        if (!fromStrip && strip != null && strip.hadRemote) {
+          strip.focusStrip();
+        } else {
+          page.focusContent();
+        }
         return true;
       }
     }
@@ -197,6 +217,11 @@ class _BreezeTvPageState extends State<BreezeTvPage> {
           focused == null ||
           (focused is FocusScopeNode &&
               (identical(focused, scope) || scope.ancestors.contains(focused)));
+      final strip = _strip;
+      if (lost && strip != null && strip.hadRemote) {
+        strip.focusStrip();
+        return;
+      }
       if (!lost) {
         // Still on the page left (the new route takes the remote after
         // this frame): look again on the next one.
@@ -227,9 +252,13 @@ class _BreezeTvPageState extends State<BreezeTvPage> {
 
   bool? _wasCurrent;
 
+  /// Breeze 3.4: the strip above this page, if any.
+  BreezeTvStripHost? _strip;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _strip = BreezeTvStripScope.maybeOf(context);
     final current = ModalRoute.of(context)?.isCurrent ?? true;
     if (current && _wasCurrent == false) _shownAgain();
     _wasCurrent = current;
@@ -262,10 +291,15 @@ class _BreezeTvPageState extends State<BreezeTvPage> {
 
   /// The rows that can take the remote, top to bottom.
   List<_BreezeTvRowState> get _ordered {
-    final rows = [
-      for (final row in _rows)
-        if (row.mounted && row.count > 0 && row._top != null) row,
-    ]..sort((a, b) => a._top!.compareTo(b._top!));
+    final rows =
+        [
+          for (final row in _rows)
+            if (row.mounted && row.count > 0 && row._top != null) row,
+        ]..sort((a, b) {
+          // A row scrolled away is above the header, not before it.
+          if (a._inHeader != b._inHeader) return a._inHeader ? -1 : 1;
+          return a._top!.compareTo(b._top!);
+        });
     return rows;
   }
 
@@ -296,10 +330,23 @@ class _BreezeTvPageState extends State<BreezeTvPage> {
     SchedulerBinding.instance.ensureVisualUpdate();
   }
 
+  void _toStart() {
+    if (!_scroll.hasClients || _scroll.offset <= 0) return;
+    _scroll.animateTo(
+      0,
+      duration: BreezeTvMotion.scroll,
+      curve: OngakuMotion.curve,
+    );
+  }
+
   /// Scrolls so [row] sits in the band near the top (the first rows, near
   /// the top of the page, leave the page at its start).
   void _reveal(_BreezeTvRowState row) {
     if (!_scroll.hasClients) return;
+    if (row._inHeader) {
+      _toStart();
+      return;
+    }
     final box = row.context.findRenderObject();
     if (box is! RenderBox || !box.attached || !box.hasSize) return;
     final viewport = RenderAbstractViewport.maybeOf(box);
@@ -403,14 +450,10 @@ class _BreezeTvPageState extends State<BreezeTvPage> {
           rows[next].focusRemembered();
         }
       } else if (at == 0 && key == LogicalKeyboardKey.arrowUp) {
-        // Already at the top: the page comes back to its start.
-        if (_scroll.hasClients && _scroll.offset > 0) {
-          _scroll.animateTo(
-            0,
-            duration: BreezeTvMotion.scroll,
-            curve: OngakuMotion.curve,
-          );
-        }
+        // Already at the top: the page comes back to its start, and the
+        // remote to the strip above it.
+        _toStart();
+        _strip?.focusStrip();
       }
       return KeyEventResult.handled;
     }
@@ -469,6 +512,55 @@ class _BreezeTvPageState extends State<BreezeTvPage> {
     // and the rows fade out at its lower edge instead of being cut.
     final safe = MediaQuery.paddingOf(context);
     final background = Theme.of(context).scaffoldBackgroundColor;
+    Widget body = ClipRect(
+      child: MediaQuery.removePadding(
+        context: context,
+        removeTop: true,
+        removeBottom: true,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            scroll,
+            // A gradient drawn over the page (no layer, no mask).
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: 22,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [background.withValues(alpha: 0), background],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    final header = widget.header;
+    if (header != null) {
+      body = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _HeaderScope(child: header),
+          Expanded(child: body),
+        ],
+      );
+    }
+    final backdrop = widget.backdrop;
+    if (backdrop != null) {
+      body = Stack(
+        fit: StackFit.expand,
+        clipBehavior: Clip.none,
+        children: [backdrop, body],
+      );
+    }
     return Focus(
       canRequestFocus: false,
       skipTraversal: true,
@@ -477,44 +569,19 @@ class _BreezeTvPageState extends State<BreezeTvPage> {
         state: this,
         child: Padding(
           padding: EdgeInsets.only(top: safe.top, bottom: safe.bottom),
-          child: ClipRect(
-            child: MediaQuery.removePadding(
-              context: context,
-              removeTop: true,
-              removeBottom: true,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  scroll,
-                  // A gradient drawn over the page (no layer, no mask).
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    height: 22,
-                    child: IgnorePointer(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              background.withValues(alpha: 0),
-                              background,
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
+          child: body,
         ),
       ),
     );
   }
+}
+
+/// Marks the rows of a page's header.
+class _HeaderScope extends InheritedWidget {
+  const _HeaderScope({required super.child});
+
+  @override
+  bool updateShouldNotify(_HeaderScope old) => false;
 }
 
 class _PageScope extends InheritedWidget {
@@ -524,6 +591,32 @@ class _PageScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(_PageScope old) => old.state != state;
+}
+
+/// Breeze 3.4: the strip above a page (tv_strip.dart), as its page sees it.
+abstract interface class BreezeTvStripHost {
+  /// The remote was last on the strip, not in the page.
+  bool get hadRemote;
+
+  /// Gives the remote to the strip.
+  void focusStrip();
+}
+
+/// Lends the strip to the page under it.
+class BreezeTvStripScope extends InheritedWidget {
+  const BreezeTvStripScope({
+    super.key,
+    required this.host,
+    required super.child,
+  });
+
+  final BreezeTvStripHost host;
+
+  static BreezeTvStripHost? maybeOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<BreezeTvStripScope>()?.host;
+
+  @override
+  bool updateShouldNotify(BreezeTvStripScope old) => old.host != host;
 }
 
 /// What the shell lends to the pages: the way to the rail.
@@ -606,6 +699,9 @@ class _BreezeTvRowState extends State<BreezeTvRow> {
   _BreezeTvPageState? _page;
   int _remembered = 0;
 
+  /// In the page's header, which does not scroll.
+  bool _inHeader = false;
+
   int get count => widget.itemCount;
 
   double get _extent => widget.itemWidth + TvMetrics.gap;
@@ -619,6 +715,7 @@ class _BreezeTvRowState extends State<BreezeTvRow> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _inHeader = context.getInheritedWidgetOfExactType<_HeaderScope>() != null;
     final page = context.getInheritedWidgetOfExactType<_PageScope>()?.state;
     if (page != _page) {
       _page?._remove(this);
@@ -982,6 +1079,7 @@ class BreezeTvCard extends StatelessWidget {
     this.width = TvMetrics.card,
     this.aspectRatio = 1,
     this.round = false,
+    this.titled = true,
     this.onTap,
     this.onMenu,
     this.autofocus = false,
@@ -998,6 +1096,10 @@ class BreezeTvCard extends StatelessWidget {
 
   /// Round artwork (artists).
   final bool round;
+
+  /// Breeze 3.4: its title under it in focus; not for a tile that has it
+  /// written on it already.
+  final bool titled;
   final VoidCallback? onTap;
   final VoidCallback? onMenu;
   final bool autofocus;
@@ -1009,9 +1111,11 @@ class BreezeTvCard extends StatelessWidget {
     BuildContext context, {
     double width = TvMetrics.card,
     double aspectRatio = 1,
+    bool titled = true,
   }) {
     final scaler = MediaQuery.textScalerOf(context);
     final art = width / aspectRatio;
+    if (!titled) return art * TvMetrics.focusScale + 12;
     return art * TvMetrics.focusScale +
         10 +
         // Room above and below for the rim of the card in focus.
@@ -1028,100 +1132,124 @@ class BreezeTvCard extends StatelessWidget {
     final height = width / aspectRatio;
     final radius = round ? height / 2 : 14.0;
     final rim = dark ? Colors.white : colorScheme.primary;
+    // Breeze 3.4: on a page with a showcase, the card under the remote is
+    // shown large.
+    final showcase = BreezeTvShowcase.maybeOf(context);
     return BreezeTvPressable(
       focusNode: focusNode,
       autofocus: autofocus,
       onTap: onTap,
       onMenu: onMenu,
       semanticLabel: subtitle == null ? title : '$title, $subtitle',
-      builder: (context, focused) => SizedBox(
-        width: width,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: round
-              ? CrossAxisAlignment.center
-              : CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              height: height * TvMetrics.focusScale,
-              child: Center(
-                // Breeze 3.1.1: only the scale moves (a transform, cheap);
-                // the rim and the dimming change at once, without shadow
-                // or opacity layer (the TV's chip draws every frame whole).
-                child: AnimatedScale(
-                  scale: focused ? TvMetrics.focusScale : 1,
-                  duration: BreezeTvMotion.focus,
-                  curve: OngakuMotion.curve,
-                  child: Container(
-                    width: width,
-                    height: height,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(radius),
-                      border: focused
-                          ? Border.all(
-                              color: rim,
-                              width: 3,
-                              strokeAlign: BorderSide.strokeAlignOutside,
-                            )
-                          : null,
-                    ),
-                    foregroundDecoration: focused
-                        ? null
-                        : BoxDecoration(
-                            borderRadius: BorderRadius.circular(radius),
-                            color: colorScheme.surface.withValues(alpha: 0.22),
-                          ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(radius),
-                      child: artwork,
-                    ),
-                  ),
+      builder: (context, focused) {
+        if (focused && showcase != null) {
+          showcase.select(
+            BreezeTvShowcaseItem(
+              artwork: artwork,
+              title: title,
+              subtitle: subtitle,
+            ),
+          );
+        }
+        return _card(colorScheme, rim, height, radius, focused);
+      },
+    );
+  }
+
+  Widget _card(
+    ColorScheme colorScheme,
+    Color rim,
+    double height,
+    double radius,
+    bool focused,
+  ) => SizedBox(
+    width: width,
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: round
+          ? CrossAxisAlignment.center
+          : CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          height: height * TvMetrics.focusScale,
+          child: Center(
+            // Breeze 3.1.1: only the scale moves (a transform, cheap);
+            // the rim and the dimming change at once, without shadow
+            // or opacity layer (the TV's chip draws every frame whole).
+            child: AnimatedScale(
+              scale: focused ? TvMetrics.focusScale : 1,
+              duration: BreezeTvMotion.focus,
+              curve: OngakuMotion.curve,
+              child: Container(
+                width: width,
+                height: height,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(radius),
+                  border: focused
+                      ? Border.all(
+                          color: rim,
+                          width: 3,
+                          strokeAlign: BorderSide.strokeAlignOutside,
+                        )
+                      : null,
+                ),
+                foregroundDecoration: focused
+                    ? null
+                    : BoxDecoration(
+                        borderRadius: BorderRadius.circular(radius),
+                        color: colorScheme.surface.withValues(alpha: 0.22),
+                      ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(radius),
+                  child: artwork,
                 ),
               ),
             ),
-            const SizedBox(height: 8),
-            // The title under the card in focus only (an Opacity of 0 or
-            // 1 draws nothing or the text itself: no layer).
-            Opacity(
-              opacity: focused ? 1 : 0,
-              child: Column(
-                crossAxisAlignment: round
-                    ? CrossAxisAlignment.center
-                    : CrossAxisAlignment.start,
-                children: [
+          ),
+        ),
+        if (titled) ...[
+          const SizedBox(height: 8),
+          // The title under the card in focus only (an Opacity of 0 or
+          // 1 draws nothing or the text itself: no layer).
+          Opacity(
+            opacity: focused ? 1 : 0,
+            child: Column(
+              crossAxisAlignment: round
+                  ? CrossAxisAlignment.center
+                  : CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: round ? TextAlign.center : TextAlign.start,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: colorScheme.onSurface,
+                  ),
+                ),
+                if (subtitle != null && subtitle!.isNotEmpty)
                   Text(
-                    title,
+                    subtitle!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textAlign: round ? TextAlign.center : TextAlign.start,
                     style: TextStyle(
                       fontFamily: 'Inter',
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: colorScheme.onSurface,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      color: colorScheme.onSurface.withValues(alpha: 0.62),
                     ),
                   ),
-                  if (subtitle != null && subtitle!.isNotEmpty)
-                    Text(
-                      subtitle!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: round ? TextAlign.center : TextAlign.start,
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color: colorScheme.onSurface.withValues(alpha: 0.62),
-                      ),
-                    ),
-                ],
-              ),
+              ],
             ),
-          ],
-        ),
-      ),
-    );
-  }
+          ),
+        ],
+      ],
+    ),
+  );
 }
 
 /// The art of a card without a cover: a gradient with a large icon, and
@@ -1566,17 +1694,20 @@ class BreezeTvTitle extends StatelessWidget {
 
 /// The small line at the bottom of a page that tells what the remote does.
 class BreezeTvHint extends StatelessWidget {
-  const BreezeTvHint(this.text, {super.key});
+  const BreezeTvHint(this.text, {super.key, this.top = 14});
 
   final String text;
+
+  /// Space above it.
+  final double top;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
+      padding: EdgeInsets.fromLTRB(
         TvMetrics.pageStart,
-        14,
+        top,
         TvMetrics.pageEnd,
         0,
       ),

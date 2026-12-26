@@ -28,6 +28,7 @@ import 'package:musify/ongaku/l10n/navigation_strings.dart';
 import 'package:musify/ongaku/l10n/tv_strings.dart';
 import 'package:musify/ongaku/tv/tv_actions.dart';
 import 'package:musify/ongaku/tv/tv_player.dart' show BreezeTvTransport;
+import 'package:musify/ongaku/tv/tv_strip.dart' show BreezeTvStripActions;
 import 'package:musify/ongaku/tv/tv_widgets.dart';
 import 'package:musify/services/common_services.dart'
     show isPlaylistAlreadyLiked;
@@ -139,8 +140,28 @@ class BreezeTvSongsView extends StatelessWidget {
   Widget build(BuildContext context) {
     final tv = TvStrings.of(context);
     final like = this.like;
+    final strip = BreezeTvStripScope.maybeOf(context) != null;
     final facts =
         subtitle ?? (loading ? null : breezeTvSongFacts(context, songs));
+    final buttons = [
+      BreezeTvButton(
+        key: const ValueKey('breeze-tv-list-play'),
+        autofocus: true,
+        icon: Icons.play_arrow_rounded,
+        label: tv.play,
+        onTap: () async => BreezeTvTransport.instance.playAll(await _all()),
+      ),
+      BreezeTvButton(
+        key: const ValueKey('breeze-tv-list-shuffle'),
+        icon: Icons.shuffle_rounded,
+        label: tv.shuffle,
+        onTap: () async =>
+            BreezeTvTransport.instance.playAll(await _all(), shuffle: true),
+      ),
+      ?like,
+      if (download && (songs.isNotEmpty || resolve != null))
+        BreezeTvDownloadButton(songs: _all),
+    ];
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: BreezeTvPage(
@@ -155,37 +176,28 @@ class BreezeTvSongsView extends StatelessWidget {
         ),
         footer: [if (songs.isNotEmpty) BreezeTvHint(tv.remoteHint)],
         children: [
-          BreezeTvHero(
-            key: const ValueKey('breeze-tv-list-header'),
-            size: 150,
-            round: round,
-            artwork: artwork,
-            eyebrow: eyebrow,
-            title: title,
-            subtitle: facts,
-            buttons: [
-              BreezeTvButton(
-                key: const ValueKey('breeze-tv-list-play'),
-                autofocus: true,
-                icon: Icons.play_arrow_rounded,
-                label: tv.play,
-                onTap: () async =>
-                    BreezeTvTransport.instance.playAll(await _all()),
-              ),
-              BreezeTvButton(
-                key: const ValueKey('breeze-tv-list-shuffle'),
-                icon: Icons.shuffle_rounded,
-                label: tv.shuffle,
-                onTap: () async => BreezeTvTransport.instance.playAll(
-                  await _all(),
-                  shuffle: true,
-                ),
-              ),
-              ?like,
-              if (download && (songs.isNotEmpty || resolve != null))
-                BreezeTvDownloadButton(songs: _all),
-            ],
-          ),
+          // Breeze 3.4: under a strip, which names the list: its buttons,
+          // if there is something to play.
+          if (strip)
+            if (songs.isNotEmpty || loading || resolve != null)
+              BreezeTvStripActions(
+                key: const ValueKey('breeze-tv-list-header'),
+                buttons: buttons,
+                facts: facts,
+              )
+            else
+              const SizedBox(height: 12)
+          else
+            BreezeTvHero(
+              key: const ValueKey('breeze-tv-list-header'),
+              size: 150,
+              round: round,
+              artwork: artwork,
+              eyebrow: eyebrow,
+              title: title,
+              subtitle: facts,
+              buttons: buttons,
+            ),
           if (songs.isEmpty)
             BreezeTvMessage(
               loading

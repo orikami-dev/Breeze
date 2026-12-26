@@ -11,204 +11,135 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
-import 'package:musify/ongaku/bibliotheque/library_widgets.dart'
-    show ondeaOpenLibraryItem;
 import 'package:musify/ongaku/l10n/decouverte_strings.dart';
 import 'package:musify/ongaku/l10n/ensemble_strings.dart';
 import 'package:musify/ongaku/l10n/ongaku_strings.dart';
 import 'package:musify/ongaku/l10n/podcast_strings.dart';
 import 'package:musify/ongaku/l10n/serveurs_strings.dart';
 import 'package:musify/ongaku/l10n/tv_strings.dart';
-import 'package:musify/ongaku/local/local_library.dart' show localSongs;
 import 'package:musify/ongaku/screens/ongaku_library_page.dart'
     show
+        OngakuLibraryCategory,
         ongakuHiddenLibraryCategories,
         ongakuLibraryOrder,
-        ongakuOrderedCategories,
-        ongakuRecentlyAdded;
+        ongakuOrderedCategories;
 import 'package:musify/ongaku/serveurs/server_store.dart';
-import 'package:musify/ongaku/storage/storage_hooks.dart'
-    show ondeaOfflineSongsView;
-import 'package:musify/ongaku/tv/tv_actions.dart';
-import 'package:musify/ongaku/tv/tv_home.dart' show breezeTvSongShelf;
-import 'package:musify/ongaku/tv/tv_widgets.dart';
-import 'package:musify/ongaku/widgets/ongaku_page_parts.dart';
-import 'package:musify/services/common_services.dart' show userLikedSongsList;
-import 'package:musify/services/playlists_manager.dart';
+import 'package:musify/ongaku/tv/tv_collections.dart';
+import 'package:musify/ongaku/tv/tv_grid.dart';
+import 'package:musify/ongaku/tv/tv_strip.dart';
+import 'package:musify/ongaku/tv/tv_tiles.dart' show BreezeTvTile;
 import 'package:musify/services/settings_manager.dart' show offlineMode;
 
-/// Breeze 3.0 (tv10): Bibliothèque on a TV. A shelf of large collection
-/// cards (Playlists, Artistes, Albums, Titres, Favoris…, in the order and
-/// with the choices made on the phone), then the pinned items, the
-/// playlists, what was added lately, the favourite songs and the
-/// downloads. OK opens or plays; a long press gives the actions.
+/// Breeze 3.4 (Orikami, 2026-12-27): Bibliothèque on a TV, a strip
+/// (tv_strip.dart): Playlists, Artistes, Albums, Titres, Favoris…, in the
+/// order and with the choices made on the phone, each with its content right
+/// under it, then what was added lately and « Autres », the collections that
+/// have a page of their own (podcasts, servers, Mode voyage, Ensemble).
 class BreezeTvLibraryPage extends StatelessWidget {
   const BreezeTvLibraryPage({super.key});
 
+  /// What a collection shows under the strip; the others are in « Autres ».
+  static WidgetBuilder? _content(String id) => switch (id) {
+    'playlists' ||
+    'artists' ||
+    'albums' => (_) => BreezeTvLibraryGridPage(kind: id),
+    'songs' => (_) => const BreezeTvAllSongsPage(),
+    'liked' => (_) => const BreezeTvUserSongsPage(page: 'liked'),
+    'downloaded' => (_) => const BreezeTvUserSongsPage(page: 'offline'),
+    'recents' => (_) => const BreezeTvUserSongsPage(page: 'recents'),
+    'localFiles' => (_) => const BreezeTvLocalFilesPage(),
+    _ => null,
+  };
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: ListenableBuilder(
-        listenable: Listenable.merge([
-          pinnedPlaylistIds,
-          offlineMode,
-          userCustomPlaylists,
-          userLikedPlaylists,
-          ongakuHiddenLibraryCategories,
-          ongakuLibraryOrder,
-          ondeaOfflineSongsView,
-          userLikedSongsList,
-          localSongs,
-          ServerStore.instance.servers,
-        ]),
-        builder: (context, _) {
-          final offline = offlineMode.value;
-          final tv = TvStrings.of(context);
-          final playlists = offline
-              ? const <Map>[]
-              : [
-                  ...userCustomPlaylists.value.whereType<Map>(),
-                  ...userLikedPlaylists.value.whereType<Map>(),
-                ];
-          final recent = offline
-              ? const <Map>[]
-              : ongakuRecentlyAdded(
-                  liked: userLikedPlaylists.value.whereType<Map>().toList(),
-                  custom: userCustomPlaylists.value.whereType<Map>().toList(),
-                  limit: 12,
-                );
-          return BreezeTvPage(
-            children: [
-              BreezeTvTitle(context.l10n!.library),
-              _collections(context, offline),
-              _items(
-                context,
-                key: const ValueKey('breeze-tv-library-pinned'),
-                title: tv.pinned,
-                items: resolvePinnedPlaylists(pinnedPlaylistIds.value),
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        offlineMode,
+        ongakuHiddenLibraryCategories,
+        ongakuLibraryOrder,
+        ServerStore.instance.servers,
+      ]),
+      builder: (context, _) {
+        final offline = offlineMode.value;
+        final tv = TvStrings.of(context);
+        final hidden = ongakuHiddenLibraryCategories.value;
+        final categories = ongakuOrderedCategories(ongakuLibraryOrder.value)
+            .where((c) => !c.online || !offline)
+            .where((c) => c.id != 'servers' || ServerStore.instance.hasServers)
+            .where((c) => !hidden.contains(c.id))
+            // The galaxy is made for fingers; the rail has the radios.
+            .where((c) => c.id != 'galaxy' && c.id != 'radio');
+        final others = <OngakuLibraryCategory>[];
+        final entries = <BreezeTvStripEntry>[];
+        for (final category in categories) {
+          final content = _content(category.id);
+          if (content == null) {
+            others.add(category);
+          } else {
+            entries.add(
+              BreezeTvStripEntry(
+                id: category.id,
+                icon: category.icon,
+                label: breezeTvCategoryLabel(context, category.id),
+                builder: content,
               ),
-              _items(
-                context,
-                key: const ValueKey('breeze-tv-library-playlists'),
-                title: tv.playlists,
-                items: playlists,
+            );
+          }
+        }
+        return BreezeTvStripPage(
+          key: const ValueKey('breeze-tv-library'),
+          entries: [
+            ...entries,
+            if (!offline)
+              BreezeTvStripEntry(
+                id: 'added',
+                icon: Icons.schedule_rounded,
+                label: tv.recentlyAdded,
+                builder: (_) => const BreezeTvLibraryGridPage(kind: 'added'),
               ),
-              _items(
-                context,
-                key: const ValueKey('breeze-tv-library-recent'),
-                title: tv.recentlyAdded,
-                items: recent,
-              ),
-              if (!offline)
-                breezeTvSongShelf(
-                  context,
-                  key: const ValueKey('breeze-tv-library-liked'),
-                  title: tv.likedSongs,
-                  songs: userLikedSongsList.value
-                      .whereType<Map>()
-                      .take(40)
-                      .toList(),
+            // Never an empty strip, whatever was hidden on the phone.
+            if (others.isNotEmpty || (offline && entries.isEmpty))
+              BreezeTvStripEntry(
+                id: 'others',
+                icon: Icons.apps_rounded,
+                label: tv.others,
+                builder: (context) => BreezeTvGridView(
+                  title: tv.others,
+                  sections: [breezeTvTileSection(_tiles(context, others))],
+                  message: others.isEmpty ? tv.noSongs : null,
                 ),
-              breezeTvSongShelf(
-                context,
-                key: const ValueKey('breeze-tv-library-downloaded'),
-                title: OngakuStrings.of(context).libDownloaded,
-                songs: ondeaOfflineSongsView.value
-                    .whereType<Map>()
-                    .take(40)
-                    .toList(),
               ),
-              BreezeTvHint(tv.remoteHint),
-            ],
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _collections(BuildContext context, bool offline) {
-    final hidden = ongakuHiddenLibraryCategories.value;
-    final categories = ongakuOrderedCategories(ongakuLibraryOrder.value)
-        .where((c) => !c.online || !offline)
-        .where((c) => c.id != 'servers' || ServerStore.instance.hasServers)
-        .where((c) => !hidden.contains(c.id))
-        // Breeze 3.2: the galaxy is made for fingers.
-        .where((c) => c.id != 'galaxy')
-        .toList();
-    final primary = Theme.of(context).colorScheme.primary;
-    final hsl = HSLColor.fromColor(primary);
-    return BreezeTvRow.shelf(
-      key: const ValueKey('breeze-tv-library-collections'),
-      title: TvStrings.of(context).collections,
-      itemCount: categories.length,
-      itemWidth: TvMetrics.wideCard,
-      height: BreezeTvCard.shelfHeight(
-        context,
-        width: TvMetrics.wideCard,
-        aspectRatio: 1.6,
-      ),
-      itemBuilder: (context, index) {
-        final category = categories[index];
-        final label = breezeTvCategoryLabel(context, category.id);
-        // A hue walk from the theme's colour, one step per card.
-        final hue = (hsl.hue + index * 26) % 360;
-        return BreezeTvCard(
-          key: ValueKey('breeze-tv-collection-${category.id}'),
-          width: TvMetrics.wideCard,
-          aspectRatio: 1.6,
-          artwork: BreezeTvTileArt(
-            colors: [
-              hsl.withHue(hue).withLightness(0.55).toColor(),
-              hsl.withHue((hue + 30) % 360).withLightness(0.32).toColor(),
-            ],
-            icon: category.icon,
-            label: label,
-          ),
-          title: label,
-          onTap: () => context.push(category.path),
+          ],
         );
       },
     );
   }
 
-  Widget _items(
-    BuildContext context, {
-    required Key key,
-    required String title,
-    required List<Map> items,
-  }) {
-    return BreezeTvRow.shelf(
-      key: key,
-      title: title,
-      itemCount: items.length,
-      itemWidth: TvMetrics.card,
-      height: BreezeTvCard.shelfHeight(context),
-      itemBuilder: (context, index) {
-        final item = items[index];
-        final name = item['title']?.toString() ?? '';
-        final songs = (item['list'] as List?)?.whereType<Map>().toList();
-        final artist = item['artist']?.toString();
-        void open() => ondeaOpenLibraryItem(context, item);
-        return BreezeTvCard(
-          artwork: OngakuCoverImage(item['image']?.toString()),
-          title: name,
-          subtitle: artist,
-          onTap: open,
-          onMenu: () => showBreezeTvActions(
-            context,
-            title: name,
-            subtitle: artist,
-            artwork: OngakuCoverImage(item['image']?.toString()),
-            actions: breezeTvCollectionActions(
-              context,
-              open: open,
-              songs: songs,
-            ),
-          ),
-        );
-      },
-    );
+  /// A hue walk from the theme's colour, one step per tile.
+  static List<BreezeTvTile> _tiles(
+    BuildContext context,
+    List<OngakuLibraryCategory> categories,
+  ) {
+    final hsl = HSLColor.fromColor(Theme.of(context).colorScheme.primary);
+    return [
+      for (final (index, category) in categories.indexed)
+        (
+          title: breezeTvCategoryLabel(context, category.id),
+          icon: category.icon,
+          colors: [
+            hsl
+                .withHue((hsl.hue + index * 26) % 360)
+                .withLightness(0.55)
+                .toColor(),
+            hsl
+                .withHue((hsl.hue + index * 26 + 30) % 360)
+                .withLightness(0.32)
+                .toColor(),
+          ],
+          open: () => context.push(category.path),
+        ),
+    ];
   }
 }
 

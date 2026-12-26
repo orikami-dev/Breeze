@@ -1379,11 +1379,9 @@ TV (`lib/ongaku/tv/`, strings `lib/ongaku/l10n/tv_strings.dart`):
   focus. Empty shelves take no room. `BreezeTvPressable`: OK plays/opens; OK held 550 ms or the menu
   key opens `showBreezeTvActions` (`tv_actions.dart`, a glass sheet with big buttons: Lire, Lire
   ensuite, Ajouter à la file, Favori, Aller à l'artiste; Back closes it, focus back on the card).
-* Accueil (`tv_home.dart`): a hero (now playing with Lire/Pause and « Ouvrir le lecteur », else the
-  first mix), then the rows shared with the car (Breeze 3.3, below), Téléchargés offline and
-  « Personnaliser l'accueil ». Explorer (`tv_explore.dart`): hero of the first release, Nouveautés,
-  Classements, Humeurs et moments, Genres (`tv_tiles.dart`), YouTube Music's list, theme rows. Bibliothèque (`tv_library.dart`): Collections (the categories of the
-  phone, in their order), Épinglés, Playlists, Ajoutés récemment, Favoris, Téléchargés. Recherche
+* Accueil (`tv_home.dart`): the showcase (Breeze 3.4, below), then the rows shared with the car
+  (Breeze 3.3, below), Téléchargés offline and « Personnaliser l'accueil ». Explorer
+  (`tv_explore.dart`) and Bibliothèque (`tv_library.dart`): a strip (Breeze 3.4, below). Recherche
   (`tv_search.dart`): « Parler » first (the search key too), then the field (OK to type with the
   system keyboard, Up/Down to leave it and search), results as rows Titres, Artistes, Albums,
   Playlists, Radios (3.3); before a search, recent searches and genres.
@@ -1989,3 +1987,44 @@ Measured on a real TV (Android 11, 32-bit, 960 x 540 dp): the screen froze
 * **À propos et aide on a TV**: the launcher's card of the theme
   (`assets/icons/tv/<theme>.webp`). The cards and the opening logo come from
   `scripts/make_tv_banner.py`.
+
+## Breeze 3.4: elements of Cirrus on the TV
+
+Asked by Orikami, 2026-12-27 (« reprendre quelques éléments d'interface de
+cirrus à intégrer dans breeze », on the TV only). Taken: the showcase, the
+strip and « Plus ». Not taken: Cirrus's halo around the cards (Breeze draws
+its whole screen again at each frame).
+
+* **Showcase** (`lib/ongaku/tv/tv_showcase.dart`), at the top of Accueil: the
+  card the remote rests on, large. It changes 300 ms after the remote stops
+  (a row crossed quickly costs nothing), once its picture is decoded; the
+  texts fade in 160 ms, the picture in 240 ms, then nothing moves. While the
+  remote is on its buttons, it shows the song playing, else the first mix.
+  A `BreezeTvCard` tells it on its own when a `BreezeTvShowcaseScope` is
+  around. `_largeArt` (`tv_home.dart`) gives the large picture of a card
+  whose art has words on it. The cover goes up to the edges of the screen:
+  the shell gives its pages the room (`BreezeTvBleed`, `tv_motion.dart`),
+  every page puts the safe area back around itself.
+* `BreezeTvPage` has a `header` (pinned above the rows; its rows come first
+  for the remote) and a `backdrop` (behind the page, may pass its edges).
+* **Strip** (`lib/ongaku/tv/tv_strip.dart`), at the top of Bibliothèque and
+  Explorer: one line of pills, the content of the one chosen under it, 350 ms
+  after the remote stops; OK or Down goes into it at once. Up from the first
+  row, or Back, gives the remote to the strip; Back again, to the rail. The
+  content is a usual TV page: it finds the strip through
+  `BreezeTvStripScope`, and lists then drop their large header for a line of
+  buttons (`BreezeTvStripActions`).
+  - Bibliothèque: the phone's order and hidden categories; the galaxy (made
+    for fingers) and the radios (in the rail) are left out; « Autres » has
+    the collections with a page of their own.
+  - Explorer: Nouveautés, Classements, the six moods, Genres (with YouTube
+    Music's own list), Playlists. Nothing is asked before the remote rests on
+    a pill, and the answers are kept as before.
+* **« Plus »** in the player (`lib/ongaku/tv/tv_player_more.dart`): the last
+  button, lit while the sleep timer runs. A line for each: icon, name,
+  current value; choices open in place, Back comes back to the list. A new
+  playlist is made without a keyboard (« Nouvelle playlist », then 2, 3…).
+  The labels under the player's buttons stay at 13 or more on the screen,
+  whatever the width of the column.
+* Tests: `test/breeze_tv_test.dart` (showcase, strip),
+  `test/breeze_tv_player_test.dart` (« Plus »), `test/breeze_tv_pages_test.dart`.

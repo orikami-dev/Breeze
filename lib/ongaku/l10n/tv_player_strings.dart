@@ -47,6 +47,17 @@ class TvPlayerStrings {
   /// « Écouter dans Breeze » (Cirrus): the song could not be read.
   String get linkFailed => _t('linkFailed');
 
+  /// Breeze 3.4: « Plus » and what its lines say.
+  String get more => _t('more');
+  String get shuffle => _t('shuffle');
+  String get repeatAll => _t('repeatAll');
+  String get repeatThis => _t('repeatThis');
+  String get endOfSong => _t('endOfSong');
+  String get endOfList => _t('endOfList');
+  String get timerOff => _t('timerOff');
+  String get newPlaylist => _t('newPlaylist');
+  String get artists => _t('artists');
+
   static const _all = <String, Map<String, String>>{
     'en': {
       'nothingNext': 'Nothing up next',
@@ -61,6 +72,15 @@ class TvPlayerStrings {
           'YouTube is limiting requests. Try again in a few minutes.',
       'clipFailed': "Couldn't open the video.",
       'linkFailed': "Couldn't play this song.",
+      'more': 'More',
+      'shuffle': 'Shuffle',
+      'repeatAll': 'Whole list',
+      'repeatThis': 'This song',
+      'endOfSong': 'End of the song',
+      'endOfList': 'End of the list',
+      'timerOff': 'Turn off the timer',
+      'newPlaylist': 'New playlist',
+      'artists': 'Artists',
     },
     'fr': {
       'nothingNext': 'Rien à suivre',
@@ -75,6 +95,15 @@ class TvPlayerStrings {
           'YouTube limite les demandes. Réessayez dans quelques minutes.',
       'clipFailed': "Le clip n'a pas pu s'ouvrir.",
       'linkFailed': 'Ce titre est illisible.',
+      'more': 'Plus',
+      'shuffle': 'Lecture aléatoire',
+      'repeatAll': 'Toute la liste',
+      'repeatThis': 'Ce titre',
+      'endOfSong': 'Fin du titre',
+      'endOfList': 'Fin de la liste',
+      'timerOff': 'Désactiver le minuteur',
+      'newPlaylist': 'Nouvelle playlist',
+      'artists': 'Artistes',
     },
   };
 }

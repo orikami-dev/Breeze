@@ -350,10 +350,11 @@ class _BreezeTvSearchPageState extends State<BreezeTvSearchPage> {
             },
           ),
         ),
-      breezeTvGenreShelf(
+      breezeTvTileShelf(
         context,
         key: const ValueKey('breeze-tv-search-genres'),
         title: tv.browse,
+        tiles: breezeTvGenreTiles(context),
       ),
     ];
   }

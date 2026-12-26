@@ -31,6 +31,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/localization/app_localizations.dart';
 import 'package:musify/models/position_data.dart';
 import 'package:musify/ongaku/lecteur/queue_view.dart';
+import 'package:musify/ongaku/lecteur/sleep_clock.dart';
 import 'package:musify/ongaku/lyrics/synced_lyrics.dart';
 import 'package:musify/ongaku/theme/ongaku_theme.dart';
 import 'package:musify/ongaku/tv/tv_capabilities.dart';
@@ -39,6 +40,8 @@ import 'package:musify/ongaku/tv/tv_mode.dart';
 import 'package:musify/ongaku/tv/tv_player.dart';
 import 'package:musify/ongaku/tv/tv_player_layout.dart';
 import 'package:musify/ongaku/tv/tv_player_panels.dart';
+import 'package:musify/services/playlists_manager.dart'
+    show userCustomPlaylists;
 import 'package:musify/services/settings_manager.dart';
 import 'package:musify/theme/app_themes.dart' as themes;
 import 'package:rxdart/rxdart.dart';
@@ -177,6 +180,7 @@ void main() {
       'breeze-tv-player-previous',
       'breeze-tv-player-play',
       'breeze-tv-player-queue',
+      'breeze-tv-player-more',
       'breeze-tv-player-progress',
       'breeze-tv-player-title',
       'breeze-tv-player-label',
@@ -308,10 +312,10 @@ void main() {
       await key(tester, LogicalKeyboardKey.select);
       expect(_transport.calls.last, 'previous');
       // To the last button, then Right: the lyrics.
-      for (var i = 0; i < 5; i++) {
+      for (var i = 0; i < 6; i++) {
         await key(tester, LogicalKeyboardKey.arrowRight);
       }
-      expect(inside(const ValueKey('breeze-tv-player-queue')), isTrue);
+      expect(inside(const ValueKey('breeze-tv-player-more')), isTrue);
       await key(tester, LogicalKeyboardKey.arrowRight);
       expect(inLyrics(), isTrue);
       // Right: the queue below, on the song playing.
@@ -326,13 +330,13 @@ void main() {
       await key(tester, LogicalKeyboardKey.arrowUp);
       expect(inLyrics(), isTrue);
       await key(tester, LogicalKeyboardKey.arrowLeft);
-      expect(inside(const ValueKey('breeze-tv-player-queue')), isTrue);
+      expect(inside(const ValueKey('breeze-tv-player-more')), isTrue);
       // Back from a panel: the buttons; Back from the buttons: closed.
       await key(tester, LogicalKeyboardKey.arrowRight);
       expect(inLyrics(), isTrue);
       await back(tester);
       expect(find.byType(BreezeTvPlayerPage), findsOneWidget);
-      expect(inside(const ValueKey('breeze-tv-player-queue')), isTrue);
+      expect(inside(const ValueKey('breeze-tv-player-more')), isTrue);
       await back(tester);
       expect(find.byType(BreezeTvPlayerPage), findsNothing);
       expect(focused(), isNotNull);
@@ -351,10 +355,10 @@ void main() {
       final queue = tester.getRect(queuePanel());
       expect(lyrics.right, lessThanOrEqualTo(queue.left));
       expectSafe(tester, const Size(1280, 720));
-      for (var i = 0; i < 4; i++) {
+      for (var i = 0; i < 5; i++) {
         await key(tester, LogicalKeyboardKey.arrowRight);
       }
-      expect(inside(const ValueKey('breeze-tv-player-queue')), isTrue);
+      expect(inside(const ValueKey('breeze-tv-player-more')), isTrue);
       await key(tester, LogicalKeyboardKey.arrowRight);
       expect(inLyrics(), isTrue);
       await key(tester, LogicalKeyboardKey.arrowRight);
@@ -362,7 +366,7 @@ void main() {
       await key(tester, LogicalKeyboardKey.arrowLeft);
       expect(inLyrics(), isTrue);
       await key(tester, LogicalKeyboardKey.arrowLeft);
-      expect(inside(const ValueKey('breeze-tv-player-queue')), isTrue);
+      expect(inside(const ValueKey('breeze-tv-player-more')), isTrue);
       expect(tester.takeException(), isNull);
     });
   });
@@ -371,7 +375,7 @@ void main() {
     await tester.runAsync(() async {
       await open(tester);
       // In a panel too.
-      for (var i = 0; i < 5; i++) {
+      for (var i = 0; i < 6; i++) {
         await key(tester, LogicalKeyboardKey.arrowRight);
       }
       expect(inLyrics(), isTrue);
@@ -409,6 +413,7 @@ void main() {
         await key(tester, LogicalKeyboardKey.arrowRight);
       }
       await key(tester, LogicalKeyboardKey.select);
+      await key(tester, LogicalKeyboardKey.arrowRight);
       await key(tester, LogicalKeyboardKey.arrowRight);
       await key(tester, LogicalKeyboardKey.arrowRight);
       expect(inside(const ValueKey('breeze-tv-player-queue-row-0')), isTrue);
@@ -484,7 +489,7 @@ void main() {
       final followed = scroll.offset;
       expect(followed, greaterThan(0));
       // With the remote, Up reads back, the song does not pull it away.
-      for (var i = 0; i < 5; i++) {
+      for (var i = 0; i < 6; i++) {
         await key(tester, LogicalKeyboardKey.arrowRight);
       }
       expect(inLyrics(), isTrue);
@@ -618,6 +623,127 @@ void main() {
     });
   });
 
+  // Breeze 3.4 (Orikami, 2026-12-27): elements of Cirrus in Breeze.
+  testWidgets('« Plus »: each line says its value, its choices open in place, '
+      'Back comes back to the list, then to the button', (tester) async {
+    await tester.runAsync(() async {
+      addTearDown(() {
+        OndeaSleepClock.state.value = const SleepOff();
+        userCustomPlaylists.value = [];
+        shuffleNotifier.value = false;
+        repeatNotifier.value = AudioServiceRepeatMode.none;
+      });
+      const more = ValueKey('breeze-tv-player-more');
+      const list = ValueKey('breeze-tv-more');
+      bool on(String id) => inside(ValueKey('breeze-tv-more-$id'));
+      Finder says(String id, String text) => find.descendant(
+        of: find.byKey(ValueKey('breeze-tv-more-$id')),
+        matching: find.text(text),
+      );
+      await open(tester);
+      // The last button, after the queue's.
+      for (var i = 0; i < 5; i++) {
+        await key(tester, LogicalKeyboardKey.arrowRight);
+      }
+      expect(inside(more), isTrue);
+      expect(find.text('Plus'), findsOneWidget);
+      expectSafe(tester, const Size(960, 540));
+      // The buttons shrink to their column, the label under them does not:
+      // 13 at least on the screen.
+      final label = find.byKey(const ValueKey('breeze-tv-player-label'));
+      final shown =
+          tester.widget<Text>(label).style!.fontSize! *
+          tester.getRect(label).height /
+          tester.getSize(label).height;
+      expect(shown, greaterThanOrEqualTo(12.99));
+      await key(tester, LogicalKeyboardKey.select);
+      await _pump(tester);
+      expect(find.byKey(list), findsOneWidget);
+      expect(on('timer'), isTrue);
+      expect(says('timer', 'Désactivé'), findsOneWidget);
+      expect(says('speed', 'Normale'), findsOneWidget);
+      expect(says('shuffle', 'Désactivé'), findsOneWidget);
+      expect(says('repeat', 'Désactivé'), findsOneWidget);
+      // Offline (the tests' setting): no page to open.
+      expect(find.byKey(const ValueKey('breeze-tv-more-mix')), findsNothing);
+      expect(find.byKey(const ValueKey('breeze-tv-more-album')), findsNothing);
+
+      // The speed: its choices in place, on the one in use; one chosen, the
+      // list again, on its line.
+      await key(tester, LogicalKeyboardKey.arrowDown);
+      expect(on('speed'), isTrue);
+      await key(tester, LogicalKeyboardKey.select);
+      expect(on('x1.0'), isTrue);
+      await key(tester, LogicalKeyboardKey.arrowDown);
+      await key(tester, LogicalKeyboardKey.select);
+      expect(_transport.calls.last, 'speed 1.25');
+      expect(on('speed'), isTrue);
+      expect(says('speed', '1,25×'), findsOneWidget);
+
+      // Shuffle and repeat change at once.
+      await key(tester, LogicalKeyboardKey.arrowDown);
+      await key(tester, LogicalKeyboardKey.select);
+      expect(_transport.calls.last, 'shuffle true');
+      expect(says('shuffle', 'Activé'), findsOneWidget);
+      await key(tester, LogicalKeyboardKey.arrowDown);
+      await key(tester, LogicalKeyboardKey.select);
+      expect(says('repeat', 'Toute la liste'), findsOneWidget);
+      await key(tester, LogicalKeyboardKey.select);
+      expect(says('repeat', 'Ce titre'), findsOneWidget);
+
+      // Back from the choices: the list; Back again: the player, on « Plus ».
+      await key(tester, LogicalKeyboardKey.arrowDown);
+      expect(on('playlists'), isTrue);
+      await key(tester, LogicalKeyboardKey.select);
+      expect(on('new'), isTrue);
+      await back(tester);
+      expect(find.byKey(list), findsOneWidget);
+      expect(on('playlists'), isTrue);
+      await back(tester);
+      expect(find.byKey(list), findsNothing);
+      expect(inside(more), isTrue);
+
+      // A new playlist without a keyboard, then the same one again.
+      Future<void> toPlaylists() async {
+        await key(tester, LogicalKeyboardKey.select);
+        await _pump(tester);
+        for (var i = 0; i < 4; i++) {
+          await key(tester, LogicalKeyboardKey.arrowDown);
+        }
+        await key(tester, LogicalKeyboardKey.select);
+      }
+
+      await toPlaylists();
+      await key(tester, LogicalKeyboardKey.select);
+      await _pump(tester);
+      expect(find.byKey(list), findsNothing);
+      final made = userCustomPlaylists.value.single;
+      expect(made['title'], 'Nouvelle playlist');
+      expect(((made['list'] as List).single as Map)['ytid'], 'song');
+      await toPlaylists();
+      expect(on('playlist-0'), isTrue);
+      expect(says('playlist-0', '1'), findsOneWidget);
+      await back(tester);
+      await back(tester);
+
+      // The timer: lit on the button, its time left on the line.
+      OndeaSleepClock.state.value = SleepAt(
+        DateTime.now().add(const Duration(minutes: 30)),
+      );
+      await key(tester, LogicalKeyboardKey.select);
+      await _pump(tester);
+      expect(says('timer', '30 min'), findsOneWidget);
+      await key(tester, LogicalKeyboardKey.select);
+      expect(on('timer-off'), isTrue);
+      await key(tester, LogicalKeyboardKey.select);
+      expect(OndeaSleepClock.state.value, isA<SleepOff>());
+      expect(says('timer', 'Désactivé'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await _pump(tester, frames: 60);
+      await tester.pumpWidget(const SizedBox());
+    });
+  });
+
   group('captures', () {
     for (final mode in [ThemeMode.dark, ThemeMode.light]) {
       testWidgets('player ${mode.name}', (tester) async {
@@ -654,12 +780,57 @@ void main() {
             await _capture(tester, 'tv-player-960-clip-$name-$m');
             await tester.pumpWidget(const SizedBox());
           }
+          // Breeze 3.4: « Plus », online, with a timer and two playlists.
+          await const BreezeTvPanels().save();
+          offlineMode.value = false;
+          userCustomPlaylists.value = [
+            for (final (title, count) in const [
+              ('Soirée vinyle', 24),
+              ('Dimanche lent', 11),
+              ('Route de nuit', 37),
+            ])
+              {
+                'ytid': 'customId-$count',
+                'title': title,
+                'source': 'user-created',
+                'list': List.filled(count, <String, dynamic>{}),
+              },
+          ];
+          OndeaSleepClock.state.value = SleepAt(
+            DateTime.now().add(const Duration(minutes: 30)),
+          );
+          await open(tester, mode: mode);
+          _transport.at(const Duration(seconds: 22));
+          for (var i = 0; i < 6; i++) {
+            await key(tester, LogicalKeyboardKey.arrowRight);
+          }
+          await _capture(tester, 'tv-player-960-more-button-$m');
+          await key(tester, LogicalKeyboardKey.select);
+          await _pump(tester);
+          await _capture(tester, 'tv-player-960-more-$m');
+          for (final (page, downs) in const [
+            ('timer', 0),
+            ('speed', 1),
+            ('playlists', 3),
+          ]) {
+            for (var i = 0; i < downs; i++) {
+              await key(tester, LogicalKeyboardKey.arrowDown);
+            }
+            await key(tester, LogicalKeyboardKey.select);
+            await _pump(tester);
+            await _capture(tester, 'tv-player-960-more-$page-$m');
+            await back(tester);
+          }
+          await tester.pumpWidget(const SizedBox());
+          OndeaSleepClock.state.value = const SleepOff();
+          userCustomPlaylists.value = [];
+          offlineMode.value = true;
           BreezeTvCapabilities.debugSet();
           // The remote in the panels, large text.
           await const BreezeTvPanels().save();
           await open(tester, mode: mode, text: 1.3);
           _transport.at(const Duration(seconds: 22));
-          for (var i = 0; i < 5; i++) {
+          for (var i = 0; i < 6; i++) {
             await key(tester, LogicalKeyboardKey.arrowRight);
           }
           await _capture(tester, 'tv-player-960-focus-lyrics-130-$m');
@@ -751,6 +922,7 @@ class _Transport extends BreezeTvTransport {
   void reset() {
     calls.clear();
     isPlaying = false;
+    speed = 1;
     _positions.add(_at(Duration.zero));
   }
 
@@ -788,6 +960,30 @@ class _Transport extends BreezeTvTransport {
 
   @override
   Future<void> seekBy(Duration by) async => calls.add('seek ${by.inSeconds}');
+
+  @override
+  double speed = 1;
+
+  @override
+  int get queueLength => 40;
+
+  @override
+  Future<void> setSpeed(double speed) async {
+    this.speed = speed;
+    calls.add('speed $speed');
+  }
+
+  @override
+  Future<void> setShuffle(bool on) async {
+    shuffleNotifier.value = on;
+    calls.add('shuffle $on');
+  }
+
+  @override
+  Future<void> setRepeat(AudioServiceRepeatMode mode) async {
+    repeatNotifier.value = mode;
+    calls.add('repeat ${mode.name}');
+  }
 
   @override
   Future<void> playSong(Map song, {List<Map>? list, int index = 0}) async =>

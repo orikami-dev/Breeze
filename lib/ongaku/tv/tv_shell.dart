@@ -293,12 +293,12 @@ class _BreezeTvShellState extends State<BreezeTvShell> {
           child: Stack(
             children: [
               // Every page of every tab (the TV pages, Settings, a phone
-              // page opened from them) lies in the safe area and is cut at
-              // its edges: nothing of it is drawn where a TV may crop.
+              // page opened from them) lies in the safe area: nothing to
+              // read or to reach is drawn where a TV may crop. Breeze 3.4:
+              // BreezeTvBleed keeps the pages in it at the top and right,
+              // so that Accueil's cover can go up to the screen's edges.
               Positioned.fill(
                 left: contentStart,
-                top: safe.top,
-                right: safe.right,
                 bottom: safe.bottom,
                 child: FocusScope(
                   node: _content,
@@ -308,7 +308,13 @@ class _BreezeTvShellState extends State<BreezeTvShell> {
                         padding: EdgeInsets.zero,
                         viewPadding: EdgeInsets.zero,
                       ),
-                      child: widget.shell,
+                      child: BreezeTvBleed(
+                        insets: EdgeInsets.only(
+                          top: safe.top,
+                          right: safe.right,
+                        ),
+                        child: widget.shell,
+                      ),
                     ),
                   ),
                 ),
