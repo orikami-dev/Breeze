@@ -1,0 +1,35 @@
+{
+  "version": "3.4.0",
+  "url": "https://github.com/orikami-dev/breeze/releases/download/v3.4.0/Breeze.apk",
+  "sha256": "226b669b6b6476fd182c6d0dd681ea694af7e3ec2ddb0e5032dc13b720a9fb7c",
+  "size": 15628768,
+  "apks": {
+    "arm64-v8a": {
+      "url": "https://github.com/orikami-dev/breeze/releases/download/v3.4.0/Breeze.apk",
+      "sha256": "226b669b6b6476fd182c6d0dd681ea694af7e3ec2ddb0e5032dc13b720a9fb7c",
+      "size": 15628768
+    },
+    "armeabi-v7a": {
+      "url": "https://github.com/orikami-dev/breeze/releases/download/v3.4.0/Breeze-armeabi-v7a.apk",
+      "sha256": "5bf25c08f1db802b6282057c7696b196d2aa3c1fcb90ca23499a98d5e54ed1cd",
+      "size": 15831282
+    }
+  },
+  "date": "2026-12-27",
+  "major": false,
+  "notes": {
+    "fr": [
+      "Android TV : l'accueil montre en grand ce que vous choisissez, avec les rangées juste dessous",
+      "Android TV : la Bibliothèque et Explorer ont un bandeau d'onglets en haut, et le contenu suit la télécommande",
+      "Android TV : bouton « Plus » dans le lecteur, avec le minuteur, la vitesse, l'aléatoire, la répétition, les playlists et le mix",
+      "Android TV : un message clair quand YouTube limite les demandes à l'ouverture d'un lien"
+    ],
+    "en": [
+      "Android TV: Home shows what you choose in large, with the rows right under it",
+      "Android TV: Library and Explore have a strip of tabs at the top, and the content follows the remote",
+      "Android TV: a More button in the player, with the sleep timer, speed, shuffle, repeat, playlists and mix",
+      "Android TV: a clear message when YouTube limits the requests as a link opens"
+    ]
+  },
+  "announcementurl": null
+}
