@@ -15,6 +15,7 @@
 /// * [BreezeTvClips]: the player's « Clip » button. The song's video is
 ///   looked for only then, Breeze pauses, Cirrus plays it from the same
 ///   moment, and the song goes on where it stopped once Breeze is back.
+///   While YouTube refuses Breeze, the song's own video opens instead.
 /// * [breezeTvPlayLink]: « Écouter dans Breeze » in Cirrus sends the video's
 ///   YouTube link here: the song plays and the player opens.
 ///
@@ -50,7 +51,8 @@ enum BreezeClipAnswer {
   /// The song has no video.
   none,
 
-  /// Not looked for: YouTube limits the requests ([BreezeYoutubeCalm]).
+  /// Not looked for: YouTube refuses the requests ([BreezeYoutubeCalm]), and
+  /// the song has no video of its own.
   limited,
 
   /// No network, or Cirrus did not open.
@@ -107,17 +109,29 @@ class BreezeTvClips {
     if (clipSongKey(transport.item) != key || !_inFront) {
       return BreezeClipAnswer.dropped;
     }
+    final String video;
+    final Duration at;
     if (match == null) {
-      return limited ? BreezeClipAnswer.limited : BreezeClipAnswer.failed;
+      final refused = limited || BreezeYoutubeCalm.on;
+      // Breeze 3.4.1: YouTube refuses Breeze (its connection taken for a
+      // robot's, on a TV with IPv4 only) while Cirrus still plays: no
+      // search, the song itself opens there.
+      final own = song.ownVideoId;
+      if (!refused) return BreezeClipAnswer.failed;
+      if (own == null || offlineMode.value) return BreezeClipAnswer.limited;
+      video = own;
+      at = transport.position.position;
+    } else {
+      if (!match.found) return BreezeClipAnswer.none;
+      video = match.videoId!;
+      at = match.inStep
+          ? match.timeline.videoAt(transport.position.position)
+          : Duration.zero;
     }
-    if (!match.found) return BreezeClipAnswer.none;
-    final at = match.inStep
-        ? match.timeline.videoAt(transport.position.position)
-        : Duration.zero;
     final wasPlaying = transport.playing;
     if (wasPlaying) await transport.pause();
     ondeaBehindClip = true;
-    if (!await _show(match.videoId!, at)) {
+    if (!await _show(video, at)) {
       ondeaBehindClip = false;
       if (wasPlaying) unawaited(transport.play());
       return BreezeClipAnswer.failed;

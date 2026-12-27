@@ -16,10 +16,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/models/position_data.dart';
+import 'package:musify/ongaku/l10n/lecteur_strings.dart';
 import 'package:musify/ongaku/l10n/tv_player_strings.dart';
+import 'package:musify/ongaku/lecteur/playback_recovery.dart';
+import 'package:musify/ongaku/lecteur/playback_recovery_binding.dart';
 import 'package:musify/ongaku/lecteur/youtube_calm.dart';
 import 'package:musify/ongaku/theme/ongaku_palettes.dart';
+import 'package:musify/ongaku/tv/tv_capabilities.dart';
 import 'package:musify/ongaku/tv/tv_cirrus.dart';
+import 'package:musify/ongaku/tv/tv_mode.dart';
 import 'package:musify/ongaku/tv/tv_player.dart';
 import 'package:musify/ongaku/video/clip_match.dart';
 import 'package:musify/ongaku/video/clip_resolver.dart';
@@ -239,12 +244,59 @@ void main() {
       expect(_searches, 0);
     });
 
-    test('nothing is asked while YouTube limits the requests', () async {
-      _transport.start();
+    test('while YouTube refuses Breeze, nothing is asked: the song itself '
+        'opens in Cirrus, from the same moment', () async {
+      _transport
+        ..start()
+        ..at(const Duration(seconds: 61, milliseconds: 700));
       BreezeYoutubeCalm.refused();
-      expect(await clips.open(_song), BreezeClipAnswer.limited);
+      expect(await clips.open(_song), BreezeClipAnswer.opened);
       expect(_searches, 0);
-      expect(_transport.calls, isEmpty);
+      expect(_opened, [
+        {'videoId': 'songAudio01', 'seconds': 61},
+      ]);
+    });
+
+    test('so does a song whose clip search is refused meanwhile', () async {
+      _transport.start();
+      _noNetwork = true;
+      _slow = Completer();
+      final answer = clips.open(_song);
+      BreezeYoutubeCalm.refused();
+      _slow!.complete();
+      expect(await answer, BreezeClipAnswer.opened);
+      expect(_opened.single['videoId'], 'songAudio01');
+    });
+
+    test('a song of another source has no video to open meanwhile', () async {
+      const other = MediaItem(
+        id: 'src:audius:1',
+        title: 'Marée basse',
+        artist: 'Port-Neuf',
+        duration: Duration(seconds: 200),
+      );
+      _transport.now(other);
+      BreezeYoutubeCalm.refused();
+      expect(await clips.open(other), BreezeClipAnswer.limited);
+      expect(_searches, 0);
+      expect(_opened, isEmpty);
+    });
+
+    test('the message that stops the playback names the button, with Cirrus '
+        'on a TV only', () {
+      const refused = RecoveryMessage.refused();
+      final strings = LecteurStrings.forLanguage('fr');
+      addTearDown(() {
+        BreezeTv.debugSet(false);
+        BreezeTvCapabilities.clips.value = false;
+      });
+      String text() => OndeaPlaybackRecovery.text(refused, strings);
+      expect(text(), strings.errorStoppedRefused);
+      BreezeTvCapabilities.clips.value = true;
+      expect(text(), strings.errorStoppedRefused);
+      BreezeTv.debugSet(true);
+      expect(text(), strings.errorStoppedRefusedClip);
+      expect(text(), contains('Clip'));
     });
 
     test('the song changed, or Breeze was left, during the search', () async {

@@ -102,6 +102,7 @@ class LecteurStrings {
   String get errorRetrying => _t('errorRetrying');
   String get errorRetryingRefused => _t('errorRetryingRefused');
   String get errorStoppedRefused => _t('errorStoppedRefused');
+  String get errorStoppedRefusedClip => _t('errorStoppedRefusedClip');
 
   // Sound
   String get soundTitle => _t('soundTitle');
@@ -189,6 +190,7 @@ class LecteurStrings {
       'errorRetrying': 'Slow connection. Trying again…',
       'errorRetryingRefused': 'YouTube refused this song. Trying again…',
       'errorStoppedRefused': 'Playback stopped: YouTube is refusing songs for now. Try again later.',
+      'errorStoppedRefusedClip': 'YouTube is refusing songs for now. The Clip button opens this one in Cirrus.',
       'soundTitle': 'Sound',
       'calibrated': 'Calibrated sound',
       'calibratedDesc': 'A profile for each output: speaker, earbuds, car',
@@ -273,6 +275,7 @@ class LecteurStrings {
       'errorRetrying': 'Connexion lente. Nouvel essai…',
       'errorRetryingRefused': 'YouTube refuse ce titre. Nouvel essai…',
       'errorStoppedRefused': "Lecture arrêtée : YouTube refuse les titres pour l'instant. Réessayez plus tard.",
+      'errorStoppedRefusedClip': "YouTube refuse les titres pour l'instant. Le bouton Clip ouvre celui-ci dans Cirrus.",
       'soundTitle': 'Son',
       'calibrated': 'Son calibré',
       'calibratedDesc':

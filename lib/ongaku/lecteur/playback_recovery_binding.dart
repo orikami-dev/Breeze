@@ -19,6 +19,8 @@ import 'package:musify/ongaku/lecteur/playback_device.dart';
 import 'package:musify/ongaku/lecteur/playback_recovery.dart';
 import 'package:musify/ongaku/lecteur/stream_resolve.dart';
 import 'package:musify/ongaku/local/local_ids.dart';
+import 'package:musify/ongaku/tv/tv_capabilities.dart';
+import 'package:musify/ongaku/tv/tv_mode.dart';
 import 'package:musify/services/audio_service.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/router_service.dart';
@@ -81,25 +83,33 @@ class OndeaPlaybackRecovery {
     return true;
   }
 
+  /// What [message] says on screen.
+  @visibleForTesting
+  static String text(RecoveryMessage message, LecteurStrings strings) =>
+      switch (message.kind) {
+        RecoveryMessageKind.skipped => strings.errorSkipped(message.title),
+        RecoveryMessageKind.notPlayable => strings.errorNotPlayable(
+          message.title,
+        ),
+        RecoveryMessageKind.stopped => strings.errorStopped,
+        RecoveryMessageKind.stoppedSlow => strings.errorStoppedSlow,
+        RecoveryMessageKind.retrying => strings.errorRetrying,
+        RecoveryMessageKind.retryingRefused => strings.errorRetryingRefused,
+        // Breeze 3.4.1: a TV with Cirrus has another way to the song.
+        RecoveryMessageKind.stoppedRefused =>
+          BreezeTv.active.value && BreezeTvCapabilities.clips.value
+              ? strings.errorStoppedRefusedClip
+              : strings.errorStoppedRefused,
+      };
+
   static void _notify(RecoveryMessage message) {
     final overlay = NavigationManager.parentNavigatorKey.currentState?.overlay;
     if (overlay == null) return;
     final context = overlay.context;
     final strings = LecteurStrings.of(context);
-    final text = switch (message.kind) {
-      RecoveryMessageKind.skipped => strings.errorSkipped(message.title),
-      RecoveryMessageKind.notPlayable => strings.errorNotPlayable(
-        message.title,
-      ),
-      RecoveryMessageKind.stopped => strings.errorStopped,
-      RecoveryMessageKind.stoppedSlow => strings.errorStoppedSlow,
-      RecoveryMessageKind.retrying => strings.errorRetrying,
-      RecoveryMessageKind.retryingRefused => strings.errorRetryingRefused,
-      RecoveryMessageKind.stoppedRefused => strings.errorStoppedRefused,
-    };
     showOndeaBanner(
       overlay,
-      text,
+      text(message, strings),
       icon: switch (message.kind) {
         RecoveryMessageKind.skipped => Icons.skip_next_rounded,
         RecoveryMessageKind.retrying ||
