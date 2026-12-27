@@ -7,6 +7,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive_ce.dart';
+import 'package:musify/ongaku/lecteur/playback_recovery_binding.dart';
 import 'package:musify/services/audio_service.dart';
 import 'package:musify/services/common_services.dart';
 
@@ -87,6 +88,30 @@ void main() {
     expect(handler.audioPlayer.playing, isFalse);
     expect(handler.ondeaIsLoading, isFalse);
     expect(handler.mediaItem.value?.id, 'queue-gone');
+  });
+
+  // Breeze 3.4.1: what tells a TV whether Cirrus may play a refused song,
+  // and from where.
+  test('asked to play or loaded quietly; the position left by the song '
+      'before is not the one of a song that did not load', () async {
+    final gone = {
+      ...local('gone'),
+      'audioPath': '${directory.path}/missing.mp3',
+    };
+    final handler = MusifyAudioHandler()
+      ..ondeaRestoreQueue([local('a'), gone], [], 0);
+    // As in the app: the player stays on the song that failed.
+    OndeaPlaybackRecovery.start(handler);
+    expect(OndeaPlaybackRecovery.running, isTrue);
+    expect(await handler.ondeaLoadPaused(const Duration(seconds: 42)), isTrue);
+    expect(handler.ondeaPlayAsked, isFalse);
+    expect(handler.ondeaHoldsCurrentSong, isTrue);
+
+    await handler.skipToQueueItem(1);
+    expect(handler.currentSong?['ytid'], 'local_gone');
+    expect(handler.ondeaPlayAsked, isTrue);
+    expect(handler.audioPlayer.audioSource, isNotNull);
+    expect(handler.ondeaHoldsCurrentSong, isFalse);
   });
 }
 
