@@ -2044,6 +2044,19 @@ its whole screen again at each frame).
   own video opens there at the same moment (`BreezeTvClips.open`), and the
   message that stops the playback names the button
   (`OndeaPlaybackRecovery.text`).
+* **The queue goes on in Cirrus** meanwhile (`BreezeTvClips.handOver`, called
+  by `PlaybackRecovery.elsewhere`): a refused song opens there by itself, no
+  second try nor message. Back in Breeze around the song's end (5 s before to
+  30 s after it: Cirrus closes at the end and says nothing), the next song
+  starts; back before, or much later, Breeze stays silent.
+  - Within the five minutes of `BreezeYoutubeCalm`, YouTube is not asked at all
+    (`BreezeStreamResolver.playedElsewhere`); after them, the next song is asked
+    for here first, so Breeze goes on by itself once YouTube accepts.
+  - Only on a TV with Cirrus, with Breeze on screen, and for a song somebody
+    asked to play: never the last song, loaded quietly when Breeze opens
+    (`ondeaPlayAsked`).
+  - While a song could not be loaded, the player still holds the one before:
+    its position counts only if `ondeaHoldsCurrentSong`.
 * **Moves** (Orikami, 2026-12-27: « passer d'un écran à l'autre est très
   direct »), TV only: `BreezeTvReveal` (`lib/ongaku/tv/tv_motion.dart`). A
   page slides 36 from the right in 260 ms under a veil of the background,
@@ -2063,4 +2076,4 @@ its whole screen again at each frame).
   - The TV's own « remove animations » (read from Android: `BreezeTvLayer`
     turns the app's on for every TV) leaves a 120 ms fade.
 * Tests: `test/breeze_tv_transitions_test.dart`, `breeze_tv_cirrus_test.dart`,
-  `breeze_youtube_limits_test.dart`.
+  `breeze_youtube_limits_test.dart`, `ondea_playback_recovery_test.dart`.

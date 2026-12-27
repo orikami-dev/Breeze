@@ -84,6 +84,9 @@ enum RecoveryOutcome {
   /// network failure).
   reloading,
 
+  /// Breeze 3.4.1: YouTube refused the song, another app plays it.
+  elsewhere,
+
   /// Nothing to do: a duplicate report, or no song.
   ignored,
 }
@@ -109,7 +112,8 @@ enum RecoveryOutcome {
 /// * Breeze 3.3: when YouTube limits the requests
 ///   ([LoadFailureKind.refused]), the same song is tried once more after
 ///   [refusedPause], then playback stops and says why: going through the
-///   queue would have every song refused.
+///   queue would have every song refused. Breeze 3.4.1: unless [elsewhere]
+///   takes the song (Cirrus, on a TV): no second try then.
 /// * Between songs given up in a row the next one waits a little
 ///   ([pauseBeforeNext]): a broken network is no longer burnt through in
 ///   seconds.
@@ -118,6 +122,7 @@ class PlaybackRecovery {
     this.player, {
     required this.notify,
     this.log,
+    this.elsewhere,
     DateTime Function()? clock,
     Future<void> Function(Duration)? wait,
     this.maxFailuresInARow = 4,
@@ -136,6 +141,10 @@ class PlaybackRecovery {
 
   /// Writes to the app's log (no personal data: keys only).
   final void Function(String message, [Object? error])? log;
+
+  /// Gives the current song, refused by YouTube, to another app. False when
+  /// there is none.
+  final Future<bool> Function()? elsewhere;
 
   final DateTime Function() _clock;
   final Future<void> Function(Duration) _wait;
@@ -227,10 +236,21 @@ class PlaybackRecovery {
       'streak=$_failuresInARow+$_slowInARow',
       _cause(error),
     );
+    if (kind == LoadFailureKind.refused && await _handOver()) {
+      return RecoveryOutcome.elsewhere;
+    }
     if (kind.transient && player.canRefreshStream && _reloadedKey != key) {
       return _reload(key, kind);
     }
     return _giveUp(key, kind);
+  }
+
+  Future<bool> _handOver() async {
+    if (!(await elsewhere?.call() ?? false)) return false;
+    log?.call('Breeze recovery: refused by YouTube, opened in Cirrus');
+    _resetStreak();
+    await player.stop();
+    return true;
   }
 
   Future<RecoveryOutcome> _reload(String key, LoadFailureKind kind) async {

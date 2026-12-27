@@ -16,6 +16,9 @@
 ///   looked for only then, Breeze pauses, Cirrus plays it from the same
 ///   moment, and the song goes on where it stopped once Breeze is back.
 ///   While YouTube refuses Breeze, the song's own video opens instead.
+/// * Breeze 3.4.1 (Orikami, 2026-12-27): [BreezeTvClips.handOver], the queue
+///   goes on in Cirrus while YouTube refuses Breeze: a refused song opens
+///   there by itself, and at its end the next one is asked for here first.
 /// * [breezeTvPlayLink]: « Écouter dans Breeze » in Cirrus sends the video's
 ///   YouTube link here: the song plays and the player opens.
 ///
@@ -35,9 +38,12 @@ import 'package:musify/ongaku/lecteur/stream_resolve.dart'
 import 'package:musify/ongaku/lecteur/youtube_calm.dart';
 import 'package:musify/ongaku/reprise/resume_binding.dart';
 import 'package:musify/ongaku/theme/ongaku_palettes.dart' show ondeaBehindClip;
+import 'package:musify/ongaku/tv/tv_capabilities.dart';
+import 'package:musify/ongaku/tv/tv_mode.dart';
 import 'package:musify/ongaku/tv/tv_player.dart';
 import 'package:musify/ongaku/video/clip_match.dart';
 import 'package:musify/ongaku/video/clip_resolver.dart';
+import 'package:musify/ongaku/video/clip_streams.dart' show clipVideoIdOf;
 import 'package:musify/services/common_services.dart' show getSongDetails;
 import 'package:musify/services/router_service.dart';
 import 'package:musify/services/settings_manager.dart' show offlineMode;
@@ -80,8 +86,20 @@ class BreezeTvClips {
   /// A video is being looked for.
   final searching = ValueNotifier<bool>(false);
 
+  /// Back from Cirrus this long before a song's end, or this long after it
+  /// (Cirrus opens, loads and closes): the song was heard to the end.
+  static const _early = Duration(seconds: 5);
+  static const _late = Duration(seconds: 30);
+
   String? _song;
   DateTime? _since;
+
+  /// What was left of a song handed over to Cirrus; null for a clip, or when
+  /// the song's length is not known.
+  Duration? _left;
+
+  /// The song goes on here if Breeze is back before its end.
+  bool _resume = true;
   bool _hidden = false;
   StreamSubscription<bool>? _playing;
   AppLifecycleListener? _life;
@@ -109,8 +127,6 @@ class BreezeTvClips {
     if (clipSongKey(transport.item) != key || !_inFront) {
       return BreezeClipAnswer.dropped;
     }
-    final String video;
-    final Duration at;
     if (match == null) {
       final refused = limited || BreezeYoutubeCalm.on;
       // Breeze 3.4.1: YouTube refuses Breeze (its connection taken for a
@@ -119,25 +135,72 @@ class BreezeTvClips {
       final own = song.ownVideoId;
       if (!refused) return BreezeClipAnswer.failed;
       if (own == null || offlineMode.value) return BreezeClipAnswer.limited;
-      video = own;
-      at = transport.position.position;
-    } else {
-      if (!match.found) return BreezeClipAnswer.none;
-      video = match.videoId!;
-      at = match.inStep
-          ? match.timeline.videoAt(transport.position.position)
-          : Duration.zero;
+      return await _give(item, own)
+          ? BreezeClipAnswer.opened
+          : BreezeClipAnswer.failed;
     }
+    if (!match.found) return BreezeClipAnswer.none;
+    final at = match.inStep
+        ? match.timeline.videoAt(transport.position.position)
+        : Duration.zero;
     final wasPlaying = transport.playing;
     if (wasPlaying) await transport.pause();
     ondeaBehindClip = true;
-    if (!await _show(video, at)) {
+    if (!await _show(match.videoId!, at)) {
       ondeaBehindClip = false;
       if (wasPlaying) unawaited(transport.play());
       return BreezeClipAnswer.failed;
     }
     if (wasPlaying) _waitFor(key);
     return BreezeClipAnswer.opened;
+  }
+
+  /// Whether [handOver] would open [songId]: a TV with Cirrus, Breeze on
+  /// screen, and the song somebody asked to play.
+  bool takes(String songId) {
+    if (!BreezeTv.active.value || !BreezeTvCapabilities.clips.value) {
+      return false;
+    }
+    final transport = BreezeTvTransport.instance;
+    return !offlineMode.value &&
+        !searching.value &&
+        _inFront &&
+        transport.asked &&
+        clipVideoIdOf(transport.item) == songId;
+  }
+
+  /// YouTube refused the song that was to start: Cirrus plays it. False when
+  /// it cannot (a phone, no Cirrus, another app on screen, a song of another
+  /// source, or one that nobody asked to play).
+  Future<bool> handOver() async {
+    final item = BreezeTvTransport.instance.item;
+    final video = clipVideoIdOf(item);
+    if (item == null || video == null || !takes(video)) return false;
+    return _give(item, video);
+  }
+
+  /// Opens [video], [item] itself, where it stopped; the queue goes on at
+  /// its end. Back before it, [item] goes on here only if it was playing.
+  Future<bool> _give(MediaItem item, String video) async {
+    final transport = BreezeTvTransport.instance;
+    final at = transport.holdsSong
+        ? transport.position.position
+        : Duration.zero;
+    final wasPlaying = transport.playing;
+    if (wasPlaying) await transport.pause();
+    ondeaBehindClip = true;
+    if (!await _show(video, at)) {
+      ondeaBehindClip = false;
+      if (wasPlaying) unawaited(transport.play());
+      return false;
+    }
+    final length = item.duration;
+    _waitFor(
+      clipSongKey(item)!,
+      left: length == null || length <= at ? null : length - at,
+      resume: wasPlaying,
+    );
+    return true;
   }
 
   static bool get _inFront {
@@ -160,10 +223,13 @@ class BreezeTvClips {
     }
   }
 
-  /// The song [key] goes on when Breeze is back.
-  void _waitFor(String key) {
+  /// The song [key] goes on when Breeze is back (with [resume]); the next one
+  /// if it was handed over with [left] to play, and heard.
+  void _waitFor(String key, {Duration? left, bool resume = true}) {
     forget();
     _song = key;
+    _left = left;
+    _resume = resume;
     _since = clock();
     _life ??= AppLifecycleListener(
       onHide: () => _hidden = true,
@@ -181,6 +247,7 @@ class BreezeTvClips {
   void forget() {
     _song = null;
     _since = null;
+    _left = null;
     _hidden = false;
     unawaited(_playing?.cancel());
     _playing = null;
@@ -189,11 +256,20 @@ class BreezeTvClips {
   void _back() {
     final song = _song;
     final since = _since;
+    final left = _left;
     if (song == null || since == null || !_hidden) return;
     forget();
     final transport = BreezeTvTransport.instance;
-    if (clock().difference(since) > keptFor) return;
+    final away = clock().difference(since);
     if (transport.playing || clipSongKey(transport.item) != song) return;
+    if (left != null && away >= left - _early && away <= left + _late) {
+      // Breeze asks YouTube for the next song first, unless it was refused
+      // less than five minutes ago (BreezeYoutubeCalm).
+      if (transport.hasNext) unawaited(transport.next());
+      return;
+    }
+    if (!_resume) return;
+    if (away > keptFor) return;
     unawaited(transport.play());
   }
 }

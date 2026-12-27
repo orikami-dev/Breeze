@@ -98,6 +98,19 @@ class BreezeTvTransport {
   Future<void> next() => audioHandler.skipToNext();
   Future<void> previous() => audioHandler.skipToPrevious();
 
+  /// Breeze 3.4.1: a song follows in the queue.
+  bool get hasNext =>
+      audioHandler.hasNext ||
+      repeatNotifier.value == AudioServiceRepeatMode.all;
+
+  /// Breeze 3.4.1: somebody asked for the song to play (not a song loaded
+  /// quietly when the app opens).
+  bool get asked => audioHandler.ondeaPlayAsked;
+
+  /// Breeze 3.4.1: [position] is the position of [item]; while a song could
+  /// not be loaded, it is still the one before's.
+  bool get holdsSong => audioHandler.ondeaHoldsCurrentSong;
+
   /// Plays [song], with the rest of [list] after it when given (OK on a
   /// card, « Lire » in the action list).
   Future<void> playSong(Map song, {List<Map>? list, int index = 0}) {
