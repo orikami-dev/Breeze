@@ -63,7 +63,6 @@ class AndroidStrings {
   String get repeatOne => _t('repeatOne');
 
   // Settings.
-  String get carSection => _t('carSection');
   String get resumeOnCar => _t('resumeOnCar');
   String get resumeOnCarHelp => _t('resumeOnCarHelp');
 
@@ -101,7 +100,6 @@ class AndroidStrings {
       'repeatOff': 'Repeat off',
       'repeatAll': 'Repeat all',
       'repeatOne': 'Repeat one',
-      'carSection': 'Android Auto',
       'resumeOnCar': 'Resume in the car',
       'resumeOnCarHelp': 'Music resumes when Android Auto connects.',
       'updateNotForPhone': 'Not available for this device yet',
@@ -136,7 +134,6 @@ class AndroidStrings {
       'repeatOff': 'Répétition désactivée',
       'repeatAll': 'Tout répéter',
       'repeatOne': 'Répéter le titre',
-      'carSection': 'Android Auto',
       'resumeOnCar': 'Reprise en voiture',
       'resumeOnCarHelp': 'La musique reprend quand Android Auto se connecte.',
       'updateNotForPhone': 'Pas encore disponible pour cet appareil',

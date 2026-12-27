@@ -49,8 +49,6 @@ class FocusPlan {
   /// From the start to the end (no break after the last round).
   Duration get total => workLength * rounds + restLength * (rounds - 1);
 
-  bool get isPreset => presets.contains(this);
-
   FocusPlan copyWith({int? work, int? rest, int? rounds}) => FocusPlan(
     work: (work ?? this.work).clamp(workRange.min, workRange.max),
     rest: (rest ?? this.rest).clamp(restRange.min, restRange.max),

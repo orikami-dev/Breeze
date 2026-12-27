@@ -105,14 +105,11 @@ class ListenCache {
   final Directory directory;
   final DateTime Function() _now;
   final Map<String, ListenCacheEntry> _entries = {};
-  bool _loaded = false;
   Future<void> _saving = Future.value();
 
   static const _indexName = 'index.json';
 
   File get _index => File('${directory.path}/$_indexName');
-
-  bool get isLoaded => _loaded;
 
   Iterable<ListenCacheEntry> get entries => _entries.values;
 
@@ -166,7 +163,6 @@ class ListenCache {
     for (final entry in _entries.values) {
       entry.bytes = (await onDisk[entry.file]!.stat()).size;
     }
-    _loaded = true;
     await _save();
   }
 

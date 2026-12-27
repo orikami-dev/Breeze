@@ -16,7 +16,7 @@ import 'package:musify/utilities/platform_utils.dart';
 
 /// Settings row "Reprendre la lecture au branchement" (Android only, empty
 /// elsewhere). Integration point: put it in the Lecture group of the
-/// settings, or use [androidAutoSettingsGroup] for a group of its own.
+/// settings.
 Widget androidAutoSettingsEntry(BuildContext context) {
   if (!isAndroidPlatform) return const SizedBox.shrink();
   final strings = AndroidStrings.of(context);
@@ -29,15 +29,5 @@ Widget androidAutoSettingsEntry(BuildContext context) {
       onTap: () => setResumeOnCarConnect(!enabled),
       trailing: Switch(value: enabled, onChanged: setResumeOnCarConnect),
     ),
-  );
-}
-
-/// The same row in an "Android Auto" group of its own.
-Widget androidAutoSettingsGroup(BuildContext context) {
-  if (!isAndroidPlatform) return const SizedBox.shrink();
-  return OngakuSettingsGroup(
-    title: AndroidStrings.of(context).carSection,
-    tint: const Color(0xFF34A853),
-    children: [androidAutoSettingsEntry(context)],
   );
 }

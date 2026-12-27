@@ -87,8 +87,6 @@ class TasteStore extends ChangeNotifier {
   /// Changes each time the store changes (profiles are cached on it).
   int get version => _version;
 
-  bool get isPersistent => _box != null;
-
   /// The signals, oldest first.
   List<TasteEvent> get events => [for (final entry in _events) entry.$2];
 
@@ -244,13 +242,6 @@ class TasteStore extends ChangeNotifier {
 
   void removeLess(String id) {
     if (_less.remove(id) == null) return;
-    _saveLess();
-    _changed();
-  }
-
-  void clearLess() {
-    if (_less.isEmpty) return;
-    _less.clear();
     _saveLess();
     _changed();
   }

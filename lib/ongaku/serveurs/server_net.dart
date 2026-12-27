@@ -182,17 +182,6 @@ Future<bool> serverHttpAllowed(Uri uri, {HostLookup? lookup}) async {
   return allowed;
 }
 
-/// Whether [uri] may be used with plain HTTP without a lookup (what the
-/// stream code can check synchronously).
-bool serverHttpAllowedNow(Uri uri) {
-  if (uri.isScheme('https')) return true;
-  if (!uri.isScheme('http')) return false;
-  final host = uri.host.toLowerCase();
-  if (isHomeNetworkName(host)) return true;
-  final cached = _lanNames[host];
-  return cached != null && cached.$1;
-}
-
 /// Answers of a server call.
 class ServerResponse {
   const ServerResponse(this.statusCode, this.bytes, {this.contentType = ''});

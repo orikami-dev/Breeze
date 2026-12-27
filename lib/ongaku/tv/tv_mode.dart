@@ -37,11 +37,6 @@ abstract final class BreezeTv {
   /// much (Orikami, on a real TV).
   static const double textScale = 1;
 
-  /// TV safe area (overscan): Android TV's 5 % of the screen, on a
-  /// 960 x 540 dp screen.
-  static const double safeHorizontal = 48;
-  static const double safeVertical = 27;
-
   static bool _asked = false;
   static Future<void>? _detection;
 

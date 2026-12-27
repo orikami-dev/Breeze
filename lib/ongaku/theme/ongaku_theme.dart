@@ -18,7 +18,7 @@ import 'package:musify/services/settings_manager.dart';
 import 'package:musify/theme/app_themes.dart';
 
 /// Ondéa's aurora pink, the default accent color (Apple Music's red up to
-/// Ongaku 1.3). Same value as `ondeaAccentValue` in brand.dart.
+/// Ongaku 1.3).
 const ongakuAccent = Color(0xFFFF2E7E);
 
 /// Font bundled in assets/fonts/inter (SIL OFL), close to Apple's SF Pro.

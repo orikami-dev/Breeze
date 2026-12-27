@@ -71,8 +71,6 @@ class EnsembleLineChannel {
   void secure(List<int> key, {required bool host}) =>
       _seal ??= EnsembleSeal(key, host: host);
 
-  bool get secured => _seal != null;
-
   /// Why the other phone was cut off, for the log (never its data).
   String? closedBecause;
 

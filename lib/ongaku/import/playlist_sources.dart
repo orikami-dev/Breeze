@@ -44,9 +44,6 @@ class ImportedPlaylist {
 
   /// The cover's URL, when the service shows one.
   final String? image;
-
-  ImportedPlaylist withTracks(List<ImportedTrack> other) =>
-      ImportedPlaylist(name, other, image: image);
 }
 
 /// Why a playlist could not be read. The page shows a message for each.

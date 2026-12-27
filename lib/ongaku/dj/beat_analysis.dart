@@ -150,13 +150,6 @@ class BeatGrid {
   /// Length of one beat, in ms.
   double get periodMs => 60000 / bpm;
 
-  /// Song time of beat [k] counted from [downbeatMs] (negative before).
-  double beatAt(int k) => downbeatMs + k * periodMs;
-
-  /// The beat index (from [downbeatMs]) at or before [ms].
-  int beatIndexAtOrBefore(double ms) =>
-      ((ms - downbeatMs) / periodMs + 1e-6).floor();
-
   /// The same beats seen at twice the tempo (one more between each).
   BeatGrid doubled() => BeatGrid(
     bpm: bpm * 2,

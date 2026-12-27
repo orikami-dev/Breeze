@@ -19,34 +19,6 @@ import 'package:musify/ongaku/l10n/harmonie_strings.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/utilities/flutter_toast.dart';
 
-/// What shows under a row being swiped: the theme colour and an icon.
-class OngakuSwipeBackground extends StatelessWidget {
-  const OngakuSwipeBackground({
-    super.key,
-    required this.icon,
-    required this.alignment,
-    this.borderRadius,
-  });
-
-  final IconData icon;
-  final Alignment alignment;
-  final BorderRadius? borderRadius;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Container(
-      alignment: alignment,
-      padding: const EdgeInsets.symmetric(horizontal: 22),
-      decoration: BoxDecoration(
-        color: colorScheme.primary,
-        borderRadius: borderRadius,
-      ),
-      child: Icon(icon, color: colorScheme.onPrimary, size: 26),
-    );
-  }
-}
-
 /// Likes the song (or takes it out of the favourites) and says so.
 Future<void> ongakuToggleLike(BuildContext context, Map song) async {
   final id = song['ytid']?.toString() ?? '';

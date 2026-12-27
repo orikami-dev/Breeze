@@ -481,7 +481,4 @@ class PodcastLibrary extends ChangeNotifier {
     }
     notifyListeners();
   }
-
-  /// Every downloaded episode key.
-  Iterable<String> get downloadedKeys => _downloads.keys;
 }

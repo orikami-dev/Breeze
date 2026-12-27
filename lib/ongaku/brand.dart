@@ -83,10 +83,6 @@ const upstreamAuthor = 'Valeri Gokadze';
 const upstreamUrl = 'https://github.com/gokadzev/Musify';
 const upstreamSponsorUrl = 'https://ko-fi.com/gokadzev';
 
-/// Default accent of the Ondéa theme: the aurora pink of the icon (it
-/// replaced Apple Music's red in 2.0; an accent the user chose is kept).
-const ondeaAccentValue = 0xFFFF2E7E;
-
 /// Small one-colour wave of the app, for the listening recap card.
 const appGlyphAsset = 'assets/icons/ondea_glyph.webp';
 

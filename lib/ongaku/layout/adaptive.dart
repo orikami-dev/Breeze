@@ -56,11 +56,6 @@ class FoldSplit {
   bool get isSideBySide => axis == Axis.horizontal;
 }
 
-FoldSplit? foldSplitOf(BuildContext context) {
-  final mediaQuery = MediaQuery.of(context);
-  return foldSplitFrom(mediaQuery.displayFeatures, mediaQuery.size);
-}
-
 FoldSplit? foldSplitFrom(List<DisplayFeature> features, Size screen) {
   for (final feature in features) {
     final isHinge = feature.type == DisplayFeatureType.hinge;
@@ -82,64 +77,4 @@ FoldSplit? foldSplitFrom(List<DisplayFeature> features, Size screen) {
     }
   }
   return null;
-}
-
-/// Lays out two panes on each side of a fold/hinge when there is one,
-/// otherwise uses [fallback]. Panes never overlap the hinge.
-class FoldAwareTwoPane extends StatelessWidget {
-  const FoldAwareTwoPane({
-    super.key,
-    required this.first,
-    required this.second,
-    required this.fallback,
-    this.origin = Offset.zero,
-  });
-
-  final Widget first;
-  final Widget second;
-  final Widget fallback;
-
-  /// Top-left corner of this widget on screen, used to place the hinge.
-  final Offset origin;
-
-  @override
-  Widget build(BuildContext context) {
-    final split = foldSplitOf(context);
-    if (split == null) return fallback;
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        // Convert the hinge (screen coordinates) to this widget's coordinates.
-        final hinge = split.bounds.shift(-origin);
-
-        if (split.isSideBySide) {
-          final firstWidth = hinge.left.clamp(0.0, constraints.maxWidth);
-          final secondStart = hinge.right.clamp(0.0, constraints.maxWidth);
-          if (firstWidth < 200 || constraints.maxWidth - secondStart < 200) {
-            return fallback;
-          }
-          return Row(
-            children: [
-              SizedBox(width: firstWidth, child: first),
-              SizedBox(width: secondStart - firstWidth),
-              Expanded(child: second),
-            ],
-          );
-        }
-
-        final firstHeight = hinge.top.clamp(0.0, constraints.maxHeight);
-        final secondStart = hinge.bottom.clamp(0.0, constraints.maxHeight);
-        if (firstHeight < 160 || constraints.maxHeight - secondStart < 160) {
-          return fallback;
-        }
-        return Column(
-          children: [
-            SizedBox(height: firstHeight, child: first),
-            SizedBox(height: secondStart - firstHeight),
-            Expanded(child: second),
-          ],
-        );
-      },
-    );
-  }
 }

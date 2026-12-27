@@ -79,10 +79,7 @@ class OndeaArtworkColors extends ChangeNotifier {
   /// The seed in use, or null: the theme's own accent.
   Color? get seed => _seed;
 
-  /// The seed in use before the last change.
-  Color? get previousSeed => _previous;
-
-  /// Where the theme is between [previousSeed] (0) and [seed] (1). Moved,
+  /// Where the theme is between the previous seed (0) and [seed] (1). Moved,
   /// in a few steps, by `OndeaArtworkTheme` at the app's root; 1 at rest.
   double blend = 1;
 

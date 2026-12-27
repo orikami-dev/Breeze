@@ -69,8 +69,6 @@ class FilenameTags {
   final String title;
   final String? artist;
   final String? track;
-
-  TagEdit toEdit() => TagEdit(title: title, artist: artist, track: track);
 }
 
 final _separator = RegExp(r'\s+[-–—]\s+');

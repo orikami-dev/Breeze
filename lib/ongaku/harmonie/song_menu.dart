@@ -234,8 +234,6 @@ class OndeaSongMenuItem {
   /// An entry Breeze does not know (a new one from Musify): shown as it
   /// was built.
   final Widget? custom;
-
-  bool get isChip => OndeaSongAction.chips.contains(value);
 }
 
 /// The look of [value] for [song].

@@ -130,8 +130,6 @@ class OndeaGainControl {
 
   bool get rampRunning => _ramp.running;
   bool get fadingOut => _ramp.running && _ramp.target < 1;
-  bool get fadingIn => _ramp.running && _ramp.target >= 1;
-  double get rampLevel => _ramp.level;
   double get sleepLevel => _sleep;
 
   /// Changes each time a fade starts or is cancelled: a pause waiting for

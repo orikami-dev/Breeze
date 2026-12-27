@@ -98,12 +98,6 @@ class ClockSync {
       ? null
       : _samples.map((s) => s.rttUs).reduce((a, b) => a < b ? a : b);
 
-  /// Half the shortest round trip: how far off the offset may be.
-  double? get uncertaintyUs {
-    final rtt = bestRttUs;
-    return rtt == null ? null : rtt / 2;
-  }
-
   /// A time of the host's clock on this phone's clock.
   int toLocalUs(int hostUs) => (hostUs - (offsetUs ?? 0)).round();
 

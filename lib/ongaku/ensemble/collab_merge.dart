@@ -17,8 +17,6 @@
 /// (the page says so): removing is done by the owner.
 library;
 
-import 'package:musify/ongaku/reseau/net_guards.dart';
-
 /// Songs a collaborative playlist may hold.
 const maxCollabSongs = 5000;
 
@@ -57,7 +55,3 @@ String collabTitleKey(Object? title) => title is String
 /// A song id a share link may carry (YouTube videos only).
 bool isShareableSongId(Object? id) =>
     id is String && RegExp(r'^[A-Za-z0-9_-]{11}$').hasMatch(id);
-
-/// Keeps only what a link may bring in: a name and https cover.
-String? collabSafeCover(Object? image) =>
-    ondeaSafeCoverUrl(image is String ? image : null);

@@ -523,9 +523,6 @@ final _restoreListeners = <void Function()>[];
 void addOndeaRestoreListener(void Function() listener) =>
     _restoreListeners.add(listener);
 
-void removeOndeaRestoreListener(void Function() listener) =>
-    _restoreListeners.remove(listener);
-
 /// Tells every listener that the library changed under it.
 void notifyOndeaRestoreListeners() {
   for (final listener in List.of(_restoreListeners)) {
