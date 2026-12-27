@@ -1454,7 +1454,7 @@ TV (`lib/ongaku/tv/`, strings `lib/ongaku/l10n/tv_strings.dart`):
   (`BreezeTvMotion.transition`): the page under it is not drawn from the first frame (`Offstage`,
   also through `delegatedTransition` for a MaterialPageRoute under an iOS route), the new page is
   whole under a veil of the background colour that clears in 120 ms (a `CustomPainter`, no Opacity
-  layer); Back is a cut. Used by the router (`getPage`, `ongakuPushPage`), the theme
+  layer); Back is a cut (3.4.1: both also slide a little, see « Breeze 3.4.1 »). Used by the router (`getPage`, `ongakuPushPage`), the theme
   (`BreezePageTransitionsBuilder`), `BreezePageRoute` (instead of `CupertinoPageRoute` in every
   Breeze page), the TV player and the tabs (`OndeaBranchContainer` jumps). Off on a TV: glass blur
   and shadows (`GlassSurface`, glass dialogs, popovers, toasts: opaque), the cover colour animation
@@ -1974,7 +1974,8 @@ Measured on a real TV (Android 11, 32-bit, 960 x 540 dp): the screen froze
   `lib/ongaku/tv/tv_cirrus.dart`.
   - « Clip » in the player, with Cirrus installed (`BreezeTvCapabilities
     .clips`, `TvChannel.kt`). The video is looked for on the press only,
-    never while YouTube limits the requests, and also with a cut that cannot
+    never while YouTube refuses the requests (3.4.1: the song's own video
+    opens then), and also with a cut that cannot
     follow the song's clock (`resolve(anyCut: true)`, `ClipMatch.inStep`):
     Cirrus plays its own sound. The link goes to `dev.orikami.cirrus` alone
     (`watch?v=ID&t=Ns`, extra `finish_on_ended`). Breeze pauses itself, and
@@ -2029,3 +2030,37 @@ its whole screen again at each frame).
   whatever the width of the column.
 * Tests: `test/breeze_tv_test.dart` (showcase, strip),
   `test/breeze_tv_player_test.dart` (« Plus »), `test/breeze_tv_pages_test.dart`.
+
+## Breeze 3.4.1: a TV refused by YouTube, moves between the screens
+
+* **YouTube refuses Breeze** (« not a bot ») on a connection as such, not for
+  a quantity: seen on a TV with IPv4 only while a phone on the same Wi-Fi
+  (IPv6) plays. Nothing in Breeze lifts it, and it never tries to get round
+  the check. What it does: a refused song costs 7 requests at most (it was
+  32: the renewed addresses were tried for each client and each retry), the
+  message and the journal say that it is a refusal (`page=bot-check` or
+  `limit`, and YouTube's own words, in « Breeze resolve: failed »).
+* With Cirrus on the TV, « Clip » still answers then: no search, the song's
+  own video opens there at the same moment (`BreezeTvClips.open`), and the
+  message that stops the playback names the button
+  (`OndeaPlaybackRecovery.text`).
+* **Moves** (Orikami, 2026-12-27: « passer d'un écran à l'autre est très
+  direct »), TV only: `BreezeTvReveal` (`lib/ongaku/tv/tv_motion.dart`). A
+  page slides 36 from the right in 260 ms under a veil of the background,
+  Back brings the page under it from the left in 200 ms; the player rises
+  (`BreezeTvRiseRoute`); the tabs follow the rail, a strip its pills, the
+  rows of Settings their categories. Still one page drawn at a time, as one
+  layer that moves, and the screen was already drawn again on each frame of
+  the veil.
+  - Its clock counts 40 ms at most for a frame. The first frames of a page
+    are the slow ones on a TV: with the wall clock, the 120 ms of 3.1.1 were
+    over before anything was seen, hence « très direct ».
+  - The first frame is never empty (it starts at a tenth).
+  - Flutter's heroes build a page once unseen with its animation « over »:
+    the slide starts after that frame. Flutter also takes `covered` away as
+    soon as the page under is shown again: `shownAgain` tells the page.
+  - The focus ring, drawn above the pages, follows through `BreezeTvMoved`.
+  - The TV's own « remove animations » (read from Android: `BreezeTvLayer`
+    turns the app's on for every TV) leaves a 120 ms fade.
+* Tests: `test/breeze_tv_transitions_test.dart`, `breeze_tv_cirrus_test.dart`,
+  `breeze_youtube_limits_test.dart`.

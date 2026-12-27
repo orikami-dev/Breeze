@@ -20,20 +20,18 @@ import 'package:musify/ongaku/l10n/maj_strings.dart';
 /// Copied by hand from `docs/releases/<version>.md` at each release: set
 /// [breezeBundledNotesVersion] to the new version and replace the bullets
 /// (short ones: a few words each).
-const breezeBundledNotesVersion = '3.4.0';
+const breezeBundledNotesVersion = '3.4.1';
 
 const breezeBundledNotes = <String, List<String>>{
   'fr': [
-    "Android TV : l'accueil montre en grand ce que vous choisissez, avec les rangées juste dessous",
-    "Android TV : la Bibliothèque et Explorer ont un bandeau d'onglets en haut, et le contenu suit la télécommande",
-    "Android TV : bouton « Plus » dans le lecteur, avec le minuteur, la vitesse, l'aléatoire, la répétition, les playlists et le mix",
-    "Android TV : un message clair quand YouTube limite les demandes à l'ouverture d'un lien",
+    "Android TV : les écrans glissent en douceur de l'un à l'autre, le lecteur aussi",
+    "Android TV : quand YouTube refuse un titre, le bouton Clip l'ouvre dans Cirrus",
+    'Lecture : bien moins de demandes quand YouTube refuse un titre, et un message qui dit pourquoi',
   ],
   'en': [
-    'Android TV: Home shows what you choose in large, with the rows right under it',
-    'Android TV: Library and Explore have a strip of tabs at the top, and the content follows the remote',
-    'Android TV: a More button in the player, with the sleep timer, speed, shuffle, repeat, playlists and mix',
-    'Android TV: a clear message when YouTube limits the requests as a link opens',
+    'Android TV: screens now glide from one to the next, the player too',
+    'Android TV: when YouTube refuses a song, the Clip button opens it in Cirrus',
+    'Playback: far fewer requests when YouTube refuses a song, and a message that says why',
   ],
 };
 
