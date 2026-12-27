@@ -243,7 +243,7 @@ void main() {
         (request) async {
           asked.add(request.url.host);
           expect(request.url.scheme, 'https');
-          expect(request.headers['User-Agent'], 'Ondea/2.0');
+          expect(request.headers['User-Agent'], ondeaRadioUserAgent);
           return switch (request.url.host) {
             'de1.api.radio-browser.info' => http.Response('oops', 503),
             'de2.api.radio-browser.info' => http.Response('<html>', 200),
