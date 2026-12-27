@@ -258,5 +258,20 @@ check packages/youtube_explode_dart/lib/src/videos/video_client.dart "getRelated
 check packages/youtube_explode_dart/lib/src/videos/streams/stream_client.dart "WatchSession? get _keptSession"
 check packages/youtube_explode_dart/lib/src/retry.dart "return 5;"
 python3 scripts/brand_strings.py --check || missing=1
-[ "$missing" = 0 ] || { echo "An upstream change removed an Ondéa hook: re-apply it (see ONGAKU.md)."; exit 1; }
+
+# Musify's screens that Breeze replaced and removed (see ONGAKU.md, « écrans
+# morts »): a merge may bring them back.
+gone() { [ ! -e "$1" ] || { echo "DEAD UPSTREAM FILE is back: $1 (git rm it)"; missing=1; }; }
+gone lib/models/full_player_state.dart
+for f in bottom_navigation_page equalizer_page home_page \
+  import_spotify_playlist_page now_playing_page; do
+  gone "lib/screens/$f.dart"
+done
+for f in flip_card mini_player playback_icon_button position_slider \
+  queue_list_view radio_station_card section_title \
+  playlist_page/shuffle_play_button shapes/eight_leaf_clover_shape; do
+  gone "lib/widgets/$f.dart"
+done
+gone lib/widgets/now_playing
+[ "$missing" = 0 ] || { echo "An upstream change removed an Ondéa hook or brought a dead file back: see ONGAKU.md."; exit 1; }
 echo "OK"
