@@ -212,6 +212,88 @@ void main() {
     );
   });
 
+  // Breeze 3.4.1 (Orikami's TV, « limite YouTube » after a single song): a
+  // refused song was asked for up to 32 times in a few seconds, enough to
+  // bring the limit on by itself.
+  group('a song refused through and through', () {
+    /// What the app does for the second song of a session, both clients.
+    Future<(_YouTube, ResolveError)> second(
+      http.Response? Function(http.Request request) answer,
+    ) async {
+      final youtube = _YouTube();
+      await youtube.song(_songs[0]);
+      youtube.asked.clear();
+      youtube.answer = answer;
+      try {
+        await BreezeStreamResolver(
+          slow: () => true,
+          network: () => 'wifi',
+          log: (_) {},
+        ).resolve<StreamManifest>(
+          _songs[1],
+          clients: const [YoutubeApiClient.visionOs, YoutubeApiClient.android],
+          usable: (manifest) => manifest.audioOnly.isNotEmpty,
+          fetch: (client, {required watchPage}) =>
+              youtube.client.videos.streams.getManifest(
+                _songs[1],
+                ytClients: [client],
+                requireWatchPage: watchPage,
+              ),
+        );
+      } on ResolveError catch (error) {
+        return (youtube, error);
+      }
+      fail('The song should have been refused');
+    }
+
+    const player = 'POST /youtubei/v1/player';
+    const stream = 'HEAD /videoplayback';
+
+    test('its address (403): one new page, then the other client, no '
+        'more', () async {
+      final (youtube, error) = await second(
+        (r) => r.method == 'HEAD' ? http.Response('', 403, request: r) : null,
+      );
+      expect(youtube.asked, [
+        player, stream, // the kept session
+        'GET /watch', player, stream, // a new one
+        player, stream, // the other client
+      ]);
+      expect(error.kind, ResolveFailureKind.network);
+    });
+
+    test('its address, and new pages too', () async {
+      final (youtube, error) = await second(
+        (r) => r.method == 'HEAD'
+            ? http.Response('', 403, request: r)
+            : r.url.path == '/watch'
+            ? _limited(r)
+            : null,
+      );
+      expect(youtube.asked.where((a) => a == 'GET /watch'), hasLength(1));
+      expect(youtube.asked.length, lessThanOrEqualTo(7));
+      expect(error.kind, ResolveFailureKind.blocked);
+    });
+
+    test('« prove you are not a robot »: one new page for both '
+        'clients', () async {
+      final (youtube, error) = await second(
+        (r) => r.url.path.endsWith('/player')
+            ? http.Response(
+                _player(
+                  status: 'LOGIN_REQUIRED',
+                  reason: 'Sign in to confirm you are not a bot',
+                ),
+                200,
+                request: r,
+              )
+            : null,
+      );
+      expect(youtube.asked, [player, 'GET /watch', player, player]);
+      expect(error.kind, ResolveFailureKind.blocked);
+    });
+  });
+
   group('the pages are limited', () {
     const clients = [YoutubeApiClient.visionOs, YoutubeApiClient.android];
 
@@ -274,6 +356,87 @@ void main() {
       await resolve(calls);
       expect(calls, isNotEmpty);
       expect(BreezeYoutubeCalm.on, isFalse); // served: over
+    });
+  });
+
+  // Breeze 3.4.1: Orikami's TV said « blocked » without YouTube's reason.
+  group('the log says why', () {
+    Future<List<String>> refusedBy(
+      http.Response? Function(http.Request request) answer,
+    ) async {
+      final youtube = _YouTube()..answer = answer;
+      final lines = <String>[];
+      await expectLater(
+        BreezeStreamResolver(
+          slow: () => true,
+          network: () => 'wifi',
+          log: lines.add,
+        ).resolve<StreamManifest>(
+          _songs[1],
+          clients: const [YoutubeApiClient.visionOs, YoutubeApiClient.android],
+          usable: (manifest) => manifest.audioOnly.isNotEmpty,
+          fetch: (client, {required watchPage}) =>
+              youtube.client.videos.streams.getManifest(
+                _songs[1],
+                ytClients: [client],
+                requireWatchPage: watchPage,
+              ),
+        ),
+        throwsA(isA<ResolveError>()),
+      );
+      return lines;
+    }
+
+    test("YouTube's own words and the kind of page, never the "
+        'video', () async {
+      final lines = await refusedBy(
+        (r) => r.url.path == '/watch'
+            ? _limited(r)
+            : r.url.path.endsWith('/player')
+            ? http.Response(
+                _player(
+                  status: 'LOGIN_REQUIRED',
+                  reason: 'Sign in to confirm you are not a bot',
+                ),
+                200,
+                request: r,
+              )
+            : null,
+      );
+      expect(lines.single, contains('page=limit'));
+      expect(
+        lines.single,
+        contains('said=« Sign in to confirm you are not a bot »'),
+      );
+      expect(lines.single, isNot(contains(_songs[1])));
+    });
+
+    test('streams listed without their address are no streams, not a '
+        'crash', () async {
+      final lines = await refusedBy(
+        (r) => r.url.path.endsWith('/player')
+            ? http.Response(
+                jsonEncode({
+                  'playabilityStatus': {'status': 'OK'},
+                  'videoDetails': {'videoId': 'x'},
+                  'streamingData': {
+                    'serverAbrStreamingUrl': 'https://r1.googlevideo.com/x',
+                    'adaptiveFormats': [
+                      {
+                        'itag': 140,
+                        'mimeType': 'audio/mp4; codecs="mp4a.40.2"',
+                        'bitrate': 130000,
+                        'contentLength': '1000',
+                      },
+                    ],
+                  },
+                }),
+                200,
+                request: r,
+              )
+            : null,
+      );
+      expect(lines.single, contains('cause=VideoUnavailableException'));
     });
   });
 

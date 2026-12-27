@@ -120,6 +120,7 @@ class StreamClient {
       _logger.fine(
           'Getting stream manifest for video $videoId with client: ${client.payload['context']['client']['clientName']}');
       try {
+        var renewed = false;
         await retry(_httpClient, () async {
           final streams = await _getStreams(
             videoId,
@@ -141,9 +142,15 @@ class StreamClient {
           );
           if (response.statusCode == 403) {
             // Breeze 3.3: the next try starts from a new watch page.
-            _session = null;
-            throw YoutubeExplodeException(
+            // Breeze 3.4.1: once, and not when the page is already new.
+            final renew = requireWatchPage && !renewed && _mayRenew(videoId);
+            if (renew) {
+              renewed = true;
+              _session = null;
+            }
+            throw StreamRefusedException(
               'Video $videoId returned 403 (stream: ${streams.first.tag})',
+              worthAnotherTry: renew,
             );
           }
           uniqueStreams.addAll(streams);
@@ -286,6 +293,9 @@ class StreamClient {
   /// Until when no watch page is asked for: YouTube limits them.
   DateTime? _pagesRefusedUntil;
 
+  /// What YouTube answered then ([WatchPageRefusedException.hint]).
+  String _pagesRefusedHint = 'limit';
+
   /// How long watch pages are left alone once YouTube refuses one.
   static const pageRest = Duration(minutes: 10);
 
@@ -297,12 +307,18 @@ class StreamClient {
     return session.isFresh(DateTime.now()) ? session : null;
   }
 
+  /// Whether a new watch page could change YouTube's mind about [videoId]:
+  /// not when the one kept was asked for it a moment ago (by the other
+  /// client, or by the try before this one).
+  bool _mayRenew(VideoId videoId) =>
+      _session?.isNewFor(videoId.value, DateTime.now()) != true;
+
   /// A new watch page, whose session is kept. A refusal is remembered: the
   /// next songs do not ask again for [pageRest].
   Future<WatchPage> _watchPage(VideoId videoId) async {
     final until = _pagesRefusedUntil;
     if (until != null && DateTime.now().isBefore(until)) {
-      throw WatchPageRefusedException();
+      throw WatchPageRefusedException(hint: _pagesRefusedHint);
     }
     try {
       final page = await WatchPage.get(_httpClient, videoId.value);
@@ -311,12 +327,16 @@ class StreamClient {
       return page;
     } on WatchPageUnavailableException catch (e) {
       if (e.hint != 'bot-check') rethrow;
-      _pagesRefusedUntil = DateTime.now().add(pageRest);
-      throw WatchPageRefusedException();
+      throw _pagesRefused(e.hint);
     } on RequestLimitExceededException {
-      _pagesRefusedUntil = DateTime.now().add(pageRest);
-      throw WatchPageRefusedException();
+      throw _pagesRefused('limit');
     }
+  }
+
+  WatchPageRefusedException _pagesRefused(String hint) {
+    _pagesRefusedUntil = DateTime.now().add(pageRest);
+    _pagesRefusedHint = hint;
+    return WatchPageRefusedException(hint: hint);
   }
 
   Stream<StreamInfo> _getStreams(VideoId videoId,
@@ -344,7 +364,7 @@ class StreamClient {
     var playerResponse = await _controller.getPlayerResponse(videoId, ytClient,
         watchPage: watchPage, session: session);
 
-    if (kept && !playerResponse.isVideoPlayable) {
+    if (kept && !playerResponse.isVideoPlayable && _mayRenew(videoId)) {
       // Breeze 3.3: the kept session may be what YouTube refuses: once more
       // with a page of its own. No page to be had: the answer stands.
       try {
@@ -452,6 +472,9 @@ class StreamClient {
       } catch (e) {
         continue;
       }
+      // Breeze 3.4.1: YouTube lists streams without their address to some
+      // clients: nothing to ask for.
+      if (url.host.isEmpty) continue;
 
       if (solver != null && watchPage != null) {
         if (url.queryParameters.containsKey('n')) {

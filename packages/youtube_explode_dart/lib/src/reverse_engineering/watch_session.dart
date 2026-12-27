@@ -14,6 +14,7 @@ class WatchSession {
     required this.signatureTimestamp,
     required this.cookieString,
     required this.at,
+    required this.videoId,
   });
 
   factory WatchSession.of(WatchPage page, DateTime at) => WatchSession(
@@ -22,6 +23,7 @@ class WatchSession {
         signatureTimestamp: page.ytCfg['STS']?.toString(),
         cookieString: page.cookieString,
         at: at,
+        videoId: page.videoId.value,
       );
 
   /// How long one page serves.
@@ -32,5 +34,13 @@ class WatchSession {
   final String cookieString;
   final DateTime at;
 
+  /// The video whose page it was.
+  final String videoId;
+
   bool isFresh(DateTime now) => now.difference(at) < keptFor;
+
+  /// Breeze 3.4.1: the page was asked for this very song, just now. If
+  /// YouTube refuses the song all the same, another page changes nothing.
+  bool isNewFor(String video, DateTime now) =>
+      videoId == video && now.difference(at) < const Duration(minutes: 2);
 }

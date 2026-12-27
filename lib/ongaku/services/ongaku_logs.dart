@@ -209,8 +209,13 @@ class OngakuScrubber {
     final words = _words.keys.toList()
       ..sort((a, b) => b.length.compareTo(a.length));
     for (final w in words) {
+      // Breeze 3.4.1: a short one only as a whole word. A song called
+      // « You » made « <titre>Tube » of every « YouTube ».
+      final word = w.length > 6
+          ? RegExp.escape(w)
+          : '(?<![\\p{L}\\p{N}])${RegExp.escape(w)}(?![\\p{L}\\p{N}])';
       out = out.replaceAll(
-        RegExp(RegExp.escape(w), caseSensitive: false),
+        RegExp(word, caseSensitive: false, unicode: true),
         _words[w]!,
       );
     }

@@ -23,5 +23,20 @@ Response: $response
 /// answer without a page.
 class WatchPageRefusedException extends RequestLimitExceededException {
   /// Initializes an instance of [WatchPageRefusedException]
-  WatchPageRefusedException() : super('YouTube limits its watch pages.');
+  WatchPageRefusedException({this.hint = 'limit'})
+      : super('YouTube limits its watch pages.');
+
+  /// Breeze 3.4.1: what YouTube answered, for the logs: `bot-check` or
+  /// `limit` (too many requests).
+  final String hint;
+}
+
+/// Breeze 3.4.1: YouTube gave a stream address and refuses it (HTTP 403).
+class StreamRefusedException extends YoutubeExplodeException {
+  /// Initializes an instance of [StreamRefusedException]
+  StreamRefusedException(super.message, {required this.worthAnotherTry});
+
+  /// Whether the next try has something new to offer (a new watch page).
+  /// Asking again for the same thing only brings YouTube's limit closer.
+  final bool worthAnotherTry;
 }

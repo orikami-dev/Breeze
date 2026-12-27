@@ -32,6 +32,19 @@ void main() {
     expect(out, contains('player: completed exception'));
   });
 
+  // Breeze 3.4.1: Orikami's report read « <titre>Tube » for « YouTube ».
+  test('a short title goes as a word, not inside others', () {
+    final out = OngakuScrubber(
+      titles: ['You'],
+      artists: ['Nés'],
+    ).scrub('YouTube limits the requests\nplaying You by nés (you)\nlignés');
+    expect(
+      out,
+      'YouTube limits the requests\nplaying <titre> by <artiste> (<titre>)\n'
+      'lignés',
+    );
+  });
+
   test('synced devices and searches are removed too', () {
     final scrubber = OngakuScrubber(
       deviceNames: ['Breeze (JEAN-DESKTOP)'],

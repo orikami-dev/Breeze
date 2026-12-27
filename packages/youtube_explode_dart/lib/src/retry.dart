@@ -40,6 +40,11 @@ int getExceptionCost(Exception e) {
     // two clients made 18 requests for one song, which kept the limit on.
     return 5;
   }
+  if (e is StreamRefusedException) {
+    // Breeze 3.4.1: it was asked five times over, with a new watch page
+    // each time, by each client: 30 requests for one song.
+    return e.worthAnotherTry ? 1 : 5;
+  }
   if (e is FatalFailureException) {
     return 3;
   }

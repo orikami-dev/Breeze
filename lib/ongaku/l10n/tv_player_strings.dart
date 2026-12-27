@@ -68,8 +68,7 @@ class TvPlayerStrings {
       'clip': 'Video',
       'clipSearching': 'Searching…',
       'clipNone': 'No video for this song.',
-      'clipLimited':
-          'YouTube is limiting requests. Try again in a few minutes.',
+      'clipLimited': 'YouTube is refusing requests for now. Try again later.',
       'clipFailed': "Couldn't open the video.",
       'linkFailed': "Couldn't play this song.",
       'more': 'More',
@@ -92,7 +91,7 @@ class TvPlayerStrings {
       'clipSearching': 'Recherche…',
       'clipNone': 'Pas de clip pour ce titre.',
       'clipLimited':
-          'YouTube limite les demandes. Réessayez dans quelques minutes.',
+          "YouTube refuse les demandes pour l'instant. Réessayez plus tard.",
       'clipFailed': "Le clip n'a pas pu s'ouvrir.",
       'linkFailed': 'Ce titre est illisible.',
       'more': 'Plus',

@@ -387,6 +387,23 @@ class ResolveError implements Exception {
     for (final e in errors) {
       final error = e.$2;
       if (error is WatchPageUnavailableException) return error.hint;
+      if (error is WatchPageRefusedException) return error.hint;
+    }
+    return null;
+  }
+
+  /// Breeze 3.4.1: YouTube's own words for refusing the song, for the
+  /// logs (« Sign in to confirm you're not a bot »), null when it said
+  /// nothing. The rest of the message names the video: left out.
+  String? get said {
+    for (final e in errors) {
+      final error = e.$2;
+      if (error is! VideoUnplayableException) continue;
+      final reason = error.message.split('Reason: ');
+      if (reason.length < 2) continue;
+      final words = reason.last.split('\n').first.trim();
+      if (words.isEmpty) continue;
+      return words.length > 80 ? '${words.substring(0, 80)}…' : words;
     }
     return null;
   }
@@ -537,6 +554,7 @@ class BreezeStreamResolver {
         'ms=${failure.elapsed.inMilliseconds} $limits net=${_network()} '
         'slow=${_slow()} tries=${error.errors.length}'
         '${failure.hint == null ? '' : ' page=${failure.hint}'}'
+        '${error.said == null ? '' : ' said=« ${error.said} »'}'
         '${notes.isEmpty ? '' : ' ${notes.join('; ')}'}',
       );
       rethrow;
