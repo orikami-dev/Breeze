@@ -19,6 +19,7 @@ import 'package:musify/ongaku/reglages/settings_browser.dart'
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/tv/tv_capabilities.dart';
 import 'package:musify/ongaku/tv/tv_hidden_settings.dart';
+import 'package:musify/ongaku/tv/tv_motion.dart';
 import 'package:musify/ongaku/tv/tv_widgets.dart';
 import 'package:musify/ongaku/widgets/ongaku_settings_ui.dart';
 
@@ -311,7 +312,14 @@ class _BreezeTvSettingsState extends State<BreezeTvSettings> {
                 onKeyEvent: _onRowsKey,
                 child: selected == null
                     ? const SizedBox.shrink()
-                    : _rowsPane(context, selected),
+                    // Breeze 3.4.1: the rows follow the way along the
+                    // categories.
+                    : BreezeTvReveal.along(
+                        place: sections.indexOf(selected),
+                        along: Axis.vertical,
+                        duration: BreezeTvMotion.pageBack,
+                        child: _rowsPane(context, selected),
+                      ),
               ),
             ),
           ],

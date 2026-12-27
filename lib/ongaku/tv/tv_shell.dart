@@ -139,6 +139,12 @@ class _BreezeTvShellState extends State<BreezeTvShell> {
   int get _current => widget.shell.currentIndex;
   bool get _inSettings => _current == OndeaBranch.settings;
 
+  /// The place in the rail of the page in view: Settings is the last entry.
+  int get _place {
+    final at = widget.tabs.indexWhere((tab) => tab.branch == _current);
+    return at < 0 ? widget.tabs.length : at;
+  }
+
   /// The entries of the rail, top to bottom.
   List<FocusNode> get _entries => [
     for (final tab in widget.tabs) _tabNode(tab.branch),
@@ -313,7 +319,12 @@ class _BreezeTvShellState extends State<BreezeTvShell> {
                           top: safe.top,
                           right: safe.right,
                         ),
-                        child: widget.shell,
+                        // Breeze 3.4.1: the tabs follow the rail.
+                        child: BreezeTvReveal.along(
+                          place: _place,
+                          along: Axis.vertical,
+                          child: widget.shell,
+                        ),
                       ),
                     ),
                   ),
@@ -399,7 +410,7 @@ class _TvRail extends StatelessWidget {
     return AnimatedContainer(
       // Breeze 3.1.1: a short widening (it lies over the page, which is
       // not laid out again).
-      duration: BreezeTvMotion.pageIn,
+      duration: BreezeTvMotion.rail,
       curve: OngakuMotion.curve,
       width: open ? BreezeTvShell.railOpenWidth : BreezeTvShell.railWidth,
       // An opaque backing: the open rail lies over the page, whose titles

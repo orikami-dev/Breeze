@@ -33,6 +33,7 @@ import 'package:musify/ongaku/credits/search_request.dart';
 import 'package:musify/ongaku/l10n/tv_strings.dart';
 import 'package:musify/ongaku/search/voice_search.dart';
 import 'package:musify/ongaku/tv/tv_mode.dart';
+import 'package:musify/ongaku/tv/tv_motion.dart';
 import 'package:musify/ongaku/tv/tv_player.dart'
     show BreezeTvTransport, breezeTvSeekBy, breezeTvSeekStep;
 import 'package:musify/ongaku/tv/tv_shell.dart' show breezeTvFirstFocus;
@@ -276,38 +277,36 @@ class _BreezeTvFocusRingState extends State<BreezeTvFocusRing> {
 
   @override
   Widget build(BuildContext context) {
-    return NotificationListener<ScrollNotification>(
-      onNotification: (_) {
-        _changed();
+    return NotificationListener<Notification>(
+      onNotification: (notification) {
+        if (notification is ScrollNotification ||
+            notification is SizeChangedLayoutNotification ||
+            notification is BreezeTvMoved) {
+          _changed();
+        }
         return false;
       },
-      child: NotificationListener<SizeChangedLayoutNotification>(
-        onNotification: (_) {
-          _changed();
-          return false;
-        },
-        child: Stack(
-          key: _layerKey,
-          fit: StackFit.passthrough,
-          children: [
-            widget.child,
-            Positioned.fill(
-              child: IgnorePointer(
-                child: RepaintBoundary(
-                  child: ValueListenableBuilder<Rect?>(
-                    valueListenable: _rect,
-                    builder: (context, rect, _) => CustomPaint(
-                      painter: BreezeTvRingPainter(
-                        rect: rect,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
+      child: Stack(
+        key: _layerKey,
+        fit: StackFit.passthrough,
+        children: [
+          widget.child,
+          Positioned.fill(
+            child: IgnorePointer(
+              child: RepaintBoundary(
+                child: ValueListenableBuilder<Rect?>(
+                  valueListenable: _rect,
+                  builder: (context, rect, _) => CustomPaint(
+                    painter: BreezeTvRingPainter(
+                      rect: rect,
+                      color: Theme.of(context).colorScheme.primary,
                     ),
                   ),
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

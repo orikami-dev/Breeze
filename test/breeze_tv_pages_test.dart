@@ -739,6 +739,27 @@ void main() {
     });
   });
 
+  testWidgets('Breeze 3.4.1: the tabs follow the rail: from below to a lower '
+      'entry, from above on the way back', (tester) async {
+    await tester.runAsync(() async {
+      await start(tester);
+      double top() =>
+          tester.getTopLeft(find.byType(BreezeTvPage).hitTestable().first).dy;
+      final still = top();
+      NavigationManager.router.go('/settings');
+      await _pump(tester, frames: 2);
+      final settings = find.byKey(const ValueKey('breeze-tv-settings-menu'));
+      final low = tester.getTopLeft(settings).dy;
+      await _pump(tester);
+      expect(low, greaterThan(tester.getTopLeft(settings).dy));
+      NavigationManager.router.go('/home');
+      await _pump(tester, frames: 2);
+      expect(top(), lessThan(still));
+      await _pump(tester);
+      expect(top(), still);
+    });
+  });
+
   testWidgets('a phone keeps its pages', (tester) async {
     BreezeTv.debugSet(false);
     final page = breezeTvPushed(const UserSongsPage(page: 'liked'));

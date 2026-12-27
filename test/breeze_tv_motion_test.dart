@@ -1,7 +1,8 @@
 // Breeze 3.1.1, lot fluidité: one light switch for a TV (BreezeTvMotion).
-// On a TV a page comes in without a slide or a cross-fade (the page left
-// is no longer drawn from the first frame, the new one clears from a veil
-// of the background colour in 120 ms) and Back is a cut; the glass has no
+// On a TV a page comes in without a cross-fade (the page left is no longer
+// drawn from the first frame, the new one clears from a veil of the
+// background colour; its short slide: breeze_tv_transitions_test.dart) and
+// the page left by Back is gone at once; the glass has no
 // blur and no shadow; pictures are decoded at the size they are shown; the
 // safe area of a TV is 5 % on each side. A phone keeps the iOS slide. The
 // launcher entry (icon or card) follows the theme.
@@ -201,7 +202,7 @@ void main() {
     ),
   ]) {
     testWidgets('TV, $name: the page left is not drawn from the first frame, '
-        'the new one comes in 120 ms, Back is a cut', (tester) async {
+        'Back leaves it on the next one', (tester) async {
       BreezeTv.debugSet(true);
       final navigator = await app(tester);
       final page = route() as PageRoute<void>;
@@ -211,11 +212,9 @@ void main() {
       await tester.pump();
       expect(offstage(tester, 'first'), isTrue);
       await tester.pump(const Duration(milliseconds: 1));
-      // No cross-fade: the first page is gone, the second is whole (no
-      // slide: at its place from the first frame).
+      // No cross-fade: the first page is gone, the second is whole.
       expect(offstage(tester, 'first'), isTrue);
       expect(offstage(tester, 'second'), isFalse);
-      expect(tester.getTopLeft(find.text('second')).dx, 0);
       expect(
         find.descendant(
           of: find.byType(Navigator),
@@ -223,7 +222,7 @@ void main() {
         ),
         findsNothing,
       );
-      await tester.pump(const Duration(milliseconds: 130));
+      await tester.pump(BreezeTvMotion.pageIn);
       expect(page.animation!.isCompleted, isTrue);
       // Back: the second page is gone on the next frame.
       navigator.pop();

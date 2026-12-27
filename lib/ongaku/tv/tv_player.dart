@@ -42,18 +42,14 @@ import 'package:musify/utilities/mediaitem.dart';
 /// How far the progress bar and the remote's ⏪ ⏩ keys move.
 const breezeTvSeekStep = Duration(seconds: 10);
 
-/// Opens the TV player over everything: a short fade in, a plain cut out
-/// (Breeze 3.1.1: two pages blended for long is costly on a TV's GPU).
+/// Opens the TV player over everything: it rises from the bottom, the page
+/// comes back from above (Breeze 3.4.1), never two pages blended (Breeze
+/// 3.1.1: costly on a TV's GPU).
 /// Already open, it stays as it is.
 Future<void> openBreezeTvPlayer(BuildContext context) {
   if (_route?.isActive ?? false) return Future<void>.value();
-  final route = PageRouteBuilder<void>(
-    // Breeze 3.1.1: the TV's cheap transition, no cross-fade (lot
-    // fluidité, BreezeTvMotion).
-    transitionDuration: BreezeTvMotion.pageIn,
-    reverseTransitionDuration: Duration.zero,
-    pageBuilder: (_, _, _) => const BreezeTvPlayerPage(),
-    transitionsBuilder: BreezeTvMotion.transition,
+  final route = BreezeTvRiseRoute<void>(
+    builder: (_) => const BreezeTvPlayerPage(),
   );
   _route = route;
   return Navigator.of(context, rootNavigator: true).push(route);

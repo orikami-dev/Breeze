@@ -18,8 +18,13 @@
 /// * every page comes in the same cheap way ([BreezeTvMotion.transition]):
 ///   the page left disappears at once, the new one is drawn whole from the
 ///   first frame under a veil of the background colour that clears in
-///   [BreezeTvMotion.pageIn]; Back is a cut. No slide, no cross-fade (the
+///   [BreezeTvMotion.pageIn]. Never two pages at once: no cross-fade (the
 ///   « images fantômes »), no parallax, no shadow.
+/// * Breeze 3.4.1 (« passer d'un écran à l'autre est très direct »): under
+///   that veil the page slides a short way ([BreezeTvReveal]) from the side
+///   it was called from, and Back brings the page under it from the other
+///   side in [BreezeTvMotion.pageBack]. The veil already had the screen
+///   drawn again on each of these frames, the slide adds nothing to draw.
 /// * the glass has no blur ([BreezeTvMotion.blur]) and no shadow
 ///   ([BreezeTvMotion.shadows]): an opaque tinted surface.
 /// * `BreezeTvLayer` turns the system's « remove animations » on, which the
@@ -36,16 +41,27 @@ import 'dart:math' as math;
 
 import 'package:cupertino_ui/cupertino_ui.dart'
     show CupertinoPageRoute, CupertinoPageTransitionsBuilder;
+import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:go_router/go_router.dart' show CustomTransitionPage;
 import 'package:material_ui/material_ui.dart';
+import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/tv/tv_mode.dart';
 
 abstract final class BreezeTvMotion {
   /// True on a TV: effects off, cheap transitions.
   static bool get lite => BreezeTv.active.value;
 
-  /// The new page's veil clears in this time.
-  static const pageIn = Duration(milliseconds: 120);
+  /// The new page slides in, its veil clearing, in this time.
+  static const pageIn = Duration(milliseconds: 260);
+
+  /// Back: the page under it comes back in this time.
+  static const pageBack = Duration(milliseconds: 200);
+
+  /// How far a page slides, in logical pixels.
+  static const travel = 36.0;
+
+  /// The rail opens and closes in this time.
+  static const rail = Duration(milliseconds: 120);
 
   /// The card or button the remote moves to grows in this time.
   static const focus = Duration(milliseconds: 90);
@@ -71,7 +87,8 @@ abstract final class BreezeTvMotion {
       ..maximumSize = imageCacheCount;
   }
 
-  /// The transition of every page on a TV (`transitionsBuilder`).
+  /// The transition of every page on a TV (`transitionsBuilder`): it slides
+  /// in from the right, as a page of a phone does.
   static Widget transition(
     BuildContext context,
     Animation<double> animation,
@@ -80,6 +97,7 @@ abstract final class BreezeTvMotion {
   ) => _BreezeTvPageIn(
     animation: animation,
     secondaryAnimation: secondaryAnimation,
+    from: const Offset(1, 0),
     child: child,
   );
 
@@ -94,6 +112,7 @@ abstract final class BreezeTvMotion {
     bool allowSnapshotting,
     Widget? child,
   ) => _BreezeTvCovered(
+    page: animation,
     secondaryAnimation: secondaryAnimation,
     child: child ?? const SizedBox.shrink(),
   );
@@ -159,6 +178,34 @@ class BreezePageRoute<T> extends CupertinoPageRoute<T> {
       : super.buildTransitions(context, animation, secondaryAnimation, child);
 }
 
+/// Breeze 3.4.1: a page of a TV that rises from the bottom (the player).
+/// The page under it, whatever its kind, stops being drawn and comes back
+/// from above.
+class BreezeTvRiseRoute<T> extends PageRouteBuilder<T> {
+  BreezeTvRiseRoute({required WidgetBuilder builder})
+    : super(
+        pageBuilder: (context, _, _) => builder(context),
+        transitionDuration: BreezeTvMotion.pageIn,
+        reverseTransitionDuration: Duration.zero,
+      );
+
+  @override
+  DelegatedTransitionBuilder? get delegatedTransition => BreezeTvMotion.covered;
+
+  @override
+  Widget buildTransitions(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) => _BreezeTvPageIn(
+    animation: animation,
+    secondaryAnimation: secondaryAnimation,
+    from: const Offset(0, 1),
+    child: child,
+  );
+}
+
 /// The theme's page transitions (`MaterialPageRoute`): the iOS slide, or
 /// the TV's transition while [BreezeTvMotion.lite].
 class BreezePageTransitionsBuilder extends PageTransitionsBuilder {
@@ -219,30 +266,79 @@ class BreezePageTransitionsBuilder extends PageTransitionsBuilder {
 }
 
 /// The TV page transition: see [BreezeTvMotion].
-class _BreezeTvPageIn extends StatelessWidget {
+class _BreezeTvPageIn extends StatefulWidget {
   const _BreezeTvPageIn({
     required this.animation,
     required this.secondaryAnimation,
+    required this.from,
     required this.child,
   });
 
   final Animation<double> animation;
   final Animation<double> secondaryAnimation;
+
+  /// The side the page comes from.
+  final Offset from;
   final Widget child;
 
   @override
+  State<_BreezeTvPageIn> createState() => _BreezeTvPageInState();
+}
+
+class _BreezeTvPageInState extends State<_BreezeTvPageIn> {
+  /// The side the page comes in from, once it is pushed over another one. A
+  /// page there from the start (the first of a tab) stays in place.
+  Offset? _from;
+  Duration _duration = BreezeTvMotion.pageIn;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.animation.addStatusListener(_onStatus);
+    if (widget.animation.status == AnimationStatus.forward) {
+      _from = widget.from;
+    } else if (_BreezeTvCoveredState.shownAgain(widget.animation)) {
+      _from = -_BreezeTvCoveredState.left;
+      _duration = BreezeTvMotion.pageBack;
+    }
+  }
+
+  @override
+  void didUpdateWidget(_BreezeTvPageIn oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.animation != widget.animation) {
+      oldWidget.animation.removeStatusListener(_onStatus);
+      widget.animation.addStatusListener(_onStatus);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.animation.removeStatusListener(_onStatus);
+    super.dispose();
+  }
+
+  void _onStatus(AnimationStatus status) {
+    if (status == AnimationStatus.forward) {
+      // Flutter's heroes measure a page on a first frame, not shown, where
+      // its animation says it is over: it starts after it.
+      if (mounted && _from == null) setState(() => _from = widget.from);
+    } else if (status == AnimationStatus.reverse ||
+        status == AnimationStatus.dismissed) {
+      // Leaving: the page under it, shown again on the next frame, comes
+      // from the other side.
+      _BreezeTvCoveredState.left = widget.from;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final background = Theme.of(context).scaffoldBackgroundColor;
     // The same widgets on every frame: the page keeps its state.
     return _BreezeTvCovered(
-      secondaryAnimation: secondaryAnimation,
-      child: ColoredBox(
-        color: background,
-        child: CustomPaint(
-          foregroundPainter: _Veil(animation, background),
-          child: Padding(padding: BreezeTvBleed.of(context), child: child),
-        ),
-      ),
+      secondaryAnimation: widget.secondaryAnimation,
+      from: _from,
+      duration: _duration,
+      child: Padding(padding: BreezeTvBleed.of(context), child: widget.child),
     );
   }
 }
@@ -266,15 +362,27 @@ class BreezeTvBleed extends InheritedWidget {
 
 /// A page with another page over it is no longer drawn, from the very
 /// first frame (the push starts the animation before that frame; the page
-/// coming in is opaque anyway). Back over it (a cut on a TV): drawn again
-/// at once.
+/// coming in is opaque anyway). Back over it: drawn again at once, coming
+/// from the side opposite to the page that left.
 class _BreezeTvCovered extends StatefulWidget {
   const _BreezeTvCovered({
+    this.page,
     required this.secondaryAnimation,
+    this.from,
+    this.duration = BreezeTvMotion.pageIn,
     required this.child,
   });
 
+  /// Around the page's own transition ([BreezeTvMotion.covered]): the
+  /// page's animation. Flutter takes this widget away as soon as the page
+  /// is shown again, so the transition inside has to be told.
+  final Animation<double>? page;
   final Animation<double> secondaryAnimation;
+
+  /// The side the page comes in from, in [duration]; null: it is just
+  /// there.
+  final Offset? from;
+  final Duration duration;
   final Widget child;
 
   @override
@@ -282,7 +390,24 @@ class _BreezeTvCovered extends StatefulWidget {
 }
 
 class _BreezeTvCoveredState extends State<_BreezeTvCovered> {
+  /// The side the last page that left had come from.
+  static Offset left = const Offset(1, 0);
+
+  static final _again = Expando<bool>();
+
+  /// Whether the page of [animation] has just been shown again (once).
+  static bool shownAgain(Animation<double> animation) {
+    final again = _again[animation] ?? false;
+    _again[animation] = null;
+    return again;
+  }
+
   bool _covered = false;
+
+  /// How many times the page came in or was shown again; the last time,
+  /// it was shown again.
+  int _shown = 0;
+  bool _back = false;
 
   @override
   void initState() {
@@ -302,10 +427,14 @@ class _BreezeTvCoveredState extends State<_BreezeTvCovered> {
   @override
   void didUpdateWidget(_BreezeTvCovered oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.from != null && oldWidget.from == null) {
+      _shown++;
+      _back = false;
+    }
     if (oldWidget.secondaryAnimation != widget.secondaryAnimation) {
       _forget(oldWidget.secondaryAnimation);
       _listen(widget.secondaryAnimation);
-      _covered = _isCovered;
+      _set(_isCovered);
     }
   }
 
@@ -321,30 +450,200 @@ class _BreezeTvCoveredState extends State<_BreezeTvCovered> {
 
   void _onStatus(AnimationStatus status) => _update();
 
+  void _set(bool covered) {
+    if (_covered && !covered) {
+      _shown++;
+      _back = true;
+      final page = widget.page;
+      if (page != null) _again[page] = true;
+    }
+    _covered = covered;
+  }
+
   void _update() {
     final covered = _isCovered;
-    if (covered != _covered && mounted) setState(() => _covered = covered);
+    if (covered != _covered && mounted) setState(() => _set(covered));
   }
 
   @override
-  Widget build(BuildContext context) =>
-      Offstage(offstage: _covered, child: widget.child);
+  Widget build(BuildContext context) => Offstage(
+    offstage: _covered,
+    child: BreezeTvReveal(
+      id: _shown,
+      from: _back ? -left : widget.from ?? Offset.zero,
+      duration: _back ? BreezeTvMotion.pageBack : widget.duration,
+      atFirst: widget.from != null,
+      child: ColoredBox(
+        color: Theme.of(context).scaffoldBackgroundColor,
+        child: widget.child,
+      ),
+    ),
+  );
 }
 
-/// The background colour over the new page, clearing as it comes in: a
-/// fade without an offscreen copy of the page (an Opacity would draw the
-/// whole page twice on every frame).
-class _Veil extends CustomPainter {
-  _Veil(this.animation, this.color) : super(repaint: animation);
+/// Sent up by a [BreezeTvReveal] while it slides: what is drawn over the
+/// page at a place measured in it (the focus ring) follows.
+class BreezeTvMoved extends Notification {
+  const BreezeTvMoved();
+}
 
-  final Animation<double> animation;
+/// Breeze 3.4.1: on a TV, brings [child] in each time [id] changes: it
+/// slides [BreezeTvMotion.travel] from the side [from] (1 to the right or
+/// the bottom, -1 to the left or the top) under a veil of the background
+/// colour that clears. One page moves as one picture, never two on screen.
+///
+/// It keeps its own clock: a frame counts for [_longestFrame] at most. The
+/// first frames of a page are the slow ones on a TV (it is being built and
+/// its covers decoded), and an animation that follows the wall clock would
+/// be over before anything of it is seen.
+///
+/// With the TV's own « remove animations », a short fade. Nothing on a
+/// phone.
+class BreezeTvReveal extends StatefulWidget {
+  const BreezeTvReveal({
+    super.key,
+    required this.id,
+    required this.from,
+    this.duration = BreezeTvMotion.pageIn,
+    this.atFirst = false,
+    required this.child,
+  }) : along = null;
+
+  /// What a list of choices shows (the rail, a strip, the categories of
+  /// Settings): the choice at [place] comes from further [along] the list,
+  /// or from before it.
+  const BreezeTvReveal.along({
+    super.key,
+    required int place,
+    required Axis this.along,
+    this.duration = BreezeTvMotion.pageIn,
+    required this.child,
+  }) : id = place,
+       from = along == Axis.horizontal
+           ? const Offset(1, 0)
+           : const Offset(0, 1),
+       atFirst = false;
+
+  final Object? id;
+  final Offset from;
+  final Axis? along;
+  final Duration duration;
+
+  /// Comes in when first built too.
+  final bool atFirst;
+  final Widget child;
+
+  static const _longestFrame = Duration(milliseconds: 40);
+
+  /// Where the first frame starts: a page already seen a little. That frame
+  /// may stay long on a slow TV, and an empty one looks like a blink.
+  static const _start = 0.1;
+
+  @override
+  State<BreezeTvReveal> createState() => _BreezeTvRevealState();
+}
+
+class _BreezeTvRevealState extends State<BreezeTvReveal>
+    with SingleTickerProviderStateMixin {
+  /// 0: far and veiled, 1: in place.
+  final _progress = ValueNotifier<double>(1);
+  late final Ticker _ticker = createTicker(_tick);
+  var _last = Duration.zero;
+  late Duration _duration;
+  late Offset _from;
+
+  @override
+  void initState() {
+    super.initState();
+    _aim();
+    if (widget.atFirst) _start();
+  }
+
+  @override
+  void didUpdateWidget(BreezeTvReveal oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final from = oldWidget.id;
+    final to = widget.id;
+    if (from == to) return;
+    _aim();
+    if (widget.along != null && from is int && to is int && to < from) {
+      _from = -_from;
+    }
+    _start();
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    _progress.dispose();
+    super.dispose();
+  }
+
+  void _aim() {
+    // The TV's own setting: BreezeTvLayer turns the app's on for all TVs.
+    final still = WidgetsBinding
+        .instance
+        .platformDispatcher
+        .accessibilityFeatures
+        .disableAnimations;
+    _from = still ? Offset.zero : widget.from;
+    _duration = still ? OngakuMotion.fast : widget.duration;
+  }
+
+  void _start() {
+    if (!BreezeTvMotion.lite) return;
+    _ticker.stop();
+    _last = Duration.zero;
+    _progress.value = BreezeTvReveal._start;
+    _ticker.start();
+  }
+
+  void _tick(Duration elapsed) {
+    var step = elapsed - _last;
+    _last = elapsed;
+    if (step > BreezeTvReveal._longestFrame) {
+      step = BreezeTvReveal._longestFrame;
+    }
+    final next =
+        _progress.value + step.inMicroseconds / _duration.inMicroseconds;
+    _progress.value = math.min(1, next);
+    const BreezeTvMoved().dispatch(context);
+    if (next >= 1) _ticker.stop();
+  }
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    foregroundPainter: _Veil(
+      _progress,
+      Theme.of(context).scaffoldBackgroundColor,
+    ),
+    child: ValueListenableBuilder<double>(
+      valueListenable: _progress,
+      builder: (context, progress, child) => Transform.translate(
+        offset:
+            _from *
+            (BreezeTvMotion.travel *
+                (1 - OngakuMotion.curve.transform(progress))),
+        child: child,
+      ),
+      // Its own layer: moving it does not paint it again.
+      child: RepaintBoundary(child: widget.child),
+    ),
+  );
+}
+
+/// The background colour over a page, clearing as it comes in: a fade
+/// without an offscreen copy of the page (an Opacity would draw the whole
+/// page twice on every frame).
+class _Veil extends CustomPainter {
+  _Veil(this.progress, this.color) : super(repaint: progress);
+
+  final ValueNotifier<double> progress;
   final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final t = animation.value;
-    if (t >= 1 || animation.status == AnimationStatus.reverse) return;
-    final alpha = 1 - Curves.easeOut.transform(t.clamp(0.0, 1.0));
+    final alpha = 1 - OngakuMotion.curve.transform(progress.value);
     if (alpha <= 0) return;
     canvas.drawRect(
       Offset.zero & size,
@@ -354,5 +653,5 @@ class _Veil extends CustomPainter {
 
   @override
   bool shouldRepaint(_Veil old) =>
-      old.animation != animation || old.color != color;
+      old.progress != progress || old.color != color;
 }

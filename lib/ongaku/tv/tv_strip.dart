@@ -280,9 +280,14 @@ class _BreezeTvStripPageState extends State<BreezeTvStripPage>
               focusNode: _content,
               child: BreezeTvStripScope(
                 host: this,
-                child: KeyedSubtree(
-                  key: ValueKey('breeze-tv-strip-${shown.id}'),
-                  child: Builder(builder: shown.builder),
+                // Breeze 3.4.1: it follows the way along the pills.
+                child: BreezeTvReveal.along(
+                  place: entries.indexOf(shown),
+                  along: Axis.horizontal,
+                  child: KeyedSubtree(
+                    key: ValueKey('breeze-tv-strip-${shown.id}'),
+                    child: Builder(builder: shown.builder),
+                  ),
                 ),
               ),
             ),
