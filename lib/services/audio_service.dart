@@ -232,9 +232,8 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
   // Ondéa: a song is being loaded (its errors are handled by the loader).
   bool get ondeaIsLoading => _currentLoadingIndex >= 0;
 
-  // Breeze 3.4.1 (lib/ongaku/tv/tv_cirrus.dart): the last song was asked to
-  // play; the player holds the current song.
-  bool get ondeaPlayAsked => _queuePlayWhenReady;
+  // Breeze 3.4.1 (lib/ongaku/tv/tv_cirrus.dart): the player holds the current
+  // song, so its position is that song's.
   bool get ondeaHoldsCurrentSong => _playerSourceMatchesCurrentSong();
 
   // Breeze 2.1: « Reprendre la lecture » (lib/ongaku/reprise/): the order

@@ -90,10 +90,9 @@ void main() {
     expect(handler.mediaItem.value?.id, 'queue-gone');
   });
 
-  // Breeze 3.4.1: what tells a TV whether Cirrus may play a refused song,
-  // and from where.
-  test('asked to play or loaded quietly; the position left by the song '
-      'before is not the one of a song that did not load', () async {
+  // Breeze 3.4.1: « Clip » on a TV opens the song where it stopped.
+  test('the position left by the song before is not the one of a song that '
+      'did not load', () async {
     final gone = {
       ...local('gone'),
       'audioPath': '${directory.path}/missing.mp3',
@@ -104,12 +103,10 @@ void main() {
     OndeaPlaybackRecovery.start(handler);
     expect(OndeaPlaybackRecovery.running, isTrue);
     expect(await handler.ondeaLoadPaused(const Duration(seconds: 42)), isTrue);
-    expect(handler.ondeaPlayAsked, isFalse);
     expect(handler.ondeaHoldsCurrentSong, isTrue);
 
     await handler.skipToQueueItem(1);
     expect(handler.currentSong?['ytid'], 'local_gone');
-    expect(handler.ondeaPlayAsked, isTrue);
     expect(handler.audioPlayer.audioSource, isNotNull);
     expect(handler.ondeaHoldsCurrentSong, isFalse);
   });

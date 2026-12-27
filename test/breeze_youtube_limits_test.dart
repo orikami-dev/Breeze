@@ -359,48 +359,6 @@ void main() {
     });
   });
 
-  // Breeze 3.4.1: on a TV, Cirrus plays the song meanwhile.
-  test('a song that another app would play: nothing is asked of YouTube '
-      'during the pause', () async {
-    var asked = 0;
-    final resolver = BreezeStreamResolver(
-      slow: () => true,
-      network: () => 'wifi',
-      log: (_) {},
-    )..playedElsewhere = (id) => id == 'aaaaaaaaaaa';
-    Future<ResolvedManifest<String>> resolve(String id) => resolver.resolve(
-      id,
-      clients: [YoutubeApiClient.android],
-      fetch: (client, {required watchPage}) async {
-        asked++;
-        return id;
-      },
-      usable: (_) => true,
-    );
-
-    BreezeYoutubeCalm.refused();
-    await expectLater(
-      resolve('aaaaaaaaaaa'),
-      throwsA(
-        isA<ResolveError>().having(
-          (e) => e.kind,
-          'kind',
-          ResolveFailureKind.blocked,
-        ),
-      ),
-    );
-    expect(asked, 0);
-    // The recovery sees a refusal, and sends the song there.
-    expect(resolver.failureOf('aaaaaaaaaaa')?.kind, ResolveFailureKind.blocked);
-
-    // The pause is over: Breeze asks again by itself.
-    BreezeYoutubeCalm.served();
-    expect((await resolve('aaaaaaaaaaa')).value, 'aaaaaaaaaaa');
-    BreezeYoutubeCalm.refused();
-    expect((await resolve('bbbbbbbbbbb')).value, 'bbbbbbbbbbb');
-    expect(asked, 2);
-  });
-
   // Breeze 3.4.1: Orikami's TV said « blocked » without YouTube's reason.
   group('the log says why', () {
     Future<List<String>> refusedBy(

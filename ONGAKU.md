@@ -86,7 +86,7 @@ files are only touched by small hooks marked `Ongaku:`, `Ondéa:` or
 | `lib/services/local_sync_service.dart`, `lib/screens/local_sync_page.dart` | Ondéa: this device's name and the fallback names use `appName` |
 | `lib/widgets/listening_recap_card.dart` | Ondéa: `appGlyphAsset` (the wave) instead of Musify's logo |
 | `lib/services/common_services.dart`, `audio_service.dart`, `lib/main.dart` (2.1 sources) | Breeze 2.1: songs of another source have `ytid` `src:<source>:<id>` (`lib/ongaku/sources/`): `fetchSongStreamUrl` asks the source (`ondeaSourceStreamUrl`), YouTube lookups and downloads skip them (`isNotYoutubeSongId`), plain-HTTP server streams go through the 127.0.0.1 proxy (`ondeaSourceStreamHeaders`), no SponsorBlock; `ondeaRegisterSources()` before `AudioService.init` |
-| `lib/services/audio_service.dart` (2.1 resume) | Breeze 2.1: `OndeaResume.attach(this)` in the constructor (`lib/ongaku/reprise/`); `ondeaOriginalQueue`, `ondeaRestoreQueue` (the saved queue back without playing) and `ondeaLoadPaused` (its song loaded paused at its position, quietly: errors left to the caller, no `updateRecentlyPlayed`); 3.4.1: `ondeaPlayAsked` (the song was asked to play, not loaded quietly) and `ondeaHoldsCurrentSong` (the player holds the current song, so its position counts), read by `BreezeTvTransport`; `OndeaResume.beforePlay()` first in `play()`; `OndeaResume.playIfRestored` first in `playResumableSong` (the system's and the car's "recent" item) |
+| `lib/services/audio_service.dart` (2.1 resume) | Breeze 2.1: `OndeaResume.attach(this)` in the constructor (`lib/ongaku/reprise/`); `ondeaOriginalQueue`, `ondeaRestoreQueue` (the saved queue back without playing) and `ondeaLoadPaused` (its song loaded paused at its position, quietly: errors left to the caller, no `updateRecentlyPlayed`); 3.4.1: `ondeaHoldsCurrentSong` (the player holds the current song, so its position counts), read by `BreezeTvTransport`; `OndeaResume.beforePlay()` first in `play()`; `OndeaResume.playIfRestored` first in `playResumableSong` (the system's and the car's "recent" item) |
 | `lib/services/listening_stats_service.dart` | Breeze 2.1: `ondeaMarkSessionCounted(ytid)`: a song resumed after a restart past its counting point is not counted a second time |
 | `lib/screens/settings_page.dart` (2.1 resume) | Breeze 2.1: « Reprendre la lecture » row in Lecture (`ondeaResumeSettingsEntry`, phones) |
 | `lib/screens/settings_page.dart` (Sources), `lib/services/router_service.dart` (settings) | Breeze 2.1: "Scrobbling" row (`ondeaScrobbleSettingsEntry`) and `ondeaScrobbleRoutes(_pushPage)` (`/settings/scrobbling`): ListenBrainz (user token) and Last.fm (the user's own API key and secret, entered on the page and checked with `auth.getToken`, then the sign-in; `--dart-define=LASTFM_API_KEY/LASTFM_API_SECRET` only an optional default), code in `lib/ongaku/scrobble/`; playback is followed from `ondeaWatchListening` (`lib/ongaku/reco/reco_recorder.dart` calls `ondeaWatchScrobbling`), no hook in the audio handler; tokens, session key, the user's Last.fm key and secret and waiting listens in `userNoBackup` (out of cloud backups and of the app's backup file) |
@@ -2041,22 +2041,15 @@ its whole screen again at each frame).
   message and the journal say that it is a refusal (`page=bot-check` or
   `limit`, and YouTube's own words, in « Breeze resolve: failed »).
 * With Cirrus on the TV, « Clip » still answers then: no search, the song's
-  own video opens there at the same moment (`BreezeTvClips.open`), and the
-  message that stops the playback names the button
-  (`OndeaPlaybackRecovery.text`).
-* **The queue goes on in Cirrus** meanwhile (`BreezeTvClips.handOver`, called
-  by `PlaybackRecovery.elsewhere`): a refused song opens there by itself, no
-  second try nor message. Back in Breeze around the song's end (5 s before to
-  30 s after it: Cirrus closes at the end and says nothing), the next song
-  starts; back before, or much later, Breeze stays silent.
-  - Within the five minutes of `BreezeYoutubeCalm`, YouTube is not asked at all
-    (`BreezeStreamResolver.playedElsewhere`); after them, the next song is asked
-    for here first, so Breeze goes on by itself once YouTube accepts.
-  - Only on a TV with Cirrus, with Breeze on screen, and for a song somebody
-    asked to play: never the last song, loaded quietly when Breeze opens
-    (`ondeaPlayAsked`).
-  - While a song could not be loaded, the player still holds the one before:
-    its position counts only if `ondeaHoldsCurrentSong`.
+  own video opens there at the same moment (`BreezeTvClips.open`), from its
+  start when it did not load (the player still holds the song before:
+  `ondeaHoldsCurrentSong`), and the message that stops the playback names the
+  button (`OndeaPlaybackRecovery.text`). Tried and dropped (build 3411):
+  refused songs opening in Cirrus by themselves. Breeze's player was never on
+  screen any more.
+* Seen on Orikami's TV: it gets an IPv6 address when it joins the Wi-Fi, may
+  lose it minutes later while staying connected, and is then refused. A
+  restart of the TV brought the music back.
 * **Moves** (Orikami, 2026-12-27: « passer d'un écran à l'autre est très
   direct »), TV only: `BreezeTvReveal` (`lib/ongaku/tv/tv_motion.dart`). A
   page slides 36 from the right in 260 ms under a veil of the background,
@@ -2076,4 +2069,4 @@ its whole screen again at each frame).
   - The TV's own « remove animations » (read from Android: `BreezeTvLayer`
     turns the app's on for every TV) leaves a 120 ms fade.
 * Tests: `test/breeze_tv_transitions_test.dart`, `breeze_tv_cirrus_test.dart`,
-  `breeze_youtube_limits_test.dart`, `ondea_playback_recovery_test.dart`.
+  `breeze_youtube_limits_test.dart`.

@@ -130,133 +130,6 @@ void main() {
     await pumpEventQueue();
   }
 
-  group('Breeze 3.4.1: a refused song goes to Cirrus, then the next', () {
-    var now = DateTime(2026, 12, 27, 19);
-    setUp(() {
-      now = DateTime(2026, 12, 27, 19);
-      BreezeTvClips.clock = () => now;
-      BreezeTv.debugSet(true);
-      BreezeTvCapabilities.clips.value = true;
-      BreezeYoutubeCalm.refused();
-    });
-    tearDown(() {
-      BreezeTv.debugSet(false);
-      BreezeTvCapabilities.clips.value = false;
-    });
-
-    test('opens by itself, without a search; at its end the next song '
-        'starts', () async {
-      expect(await clips.handOver(), isTrue);
-      expect(_searches, 0);
-      expect(_opened, [
-        {'videoId': 'songAudio01', 'seconds': 0},
-      ]);
-      leave();
-      now = now.add(const Duration(seconds: 222 + 8));
-      await comeBack();
-      expect(_transport.calls, ['next']);
-    });
-
-    test('Back before the end: Breeze stays there, silent', () async {
-      await clips.handOver();
-      leave();
-      now = now.add(const Duration(seconds: 40));
-      await comeBack();
-      expect(_transport.calls, isEmpty);
-    });
-
-    test('long after the end (paused in Cirrus, the TV left on): nothing '
-        'starts', () async {
-      await clips.handOver();
-      leave();
-      now = now.add(const Duration(minutes: 9));
-      await comeBack();
-      expect(_transport.calls, isEmpty);
-    });
-
-    test('the last song: nothing after it', () async {
-      _transport.hasNext = false;
-      await clips.handOver();
-      leave();
-      now = now.add(const Duration(seconds: 225));
-      await comeBack();
-      expect(_transport.calls, isEmpty);
-    });
-
-    test('not on a phone, without Cirrus, offline, in the background or for '
-        'a song without a video', () async {
-      BreezeTv.debugSet(false);
-      expect(await clips.handOver(), isFalse);
-      BreezeTv.debugSet(true);
-      BreezeTvCapabilities.clips.value = false;
-      expect(await clips.handOver(), isFalse);
-      BreezeTvCapabilities.clips.value = true;
-      offlineMode.value = true;
-      expect(await clips.handOver(), isFalse);
-      offlineMode.value = false;
-      leave();
-      expect(await clips.handOver(), isFalse);
-      await comeBack();
-      _transport.now(
-        const MediaItem(id: 'src:audius:1', title: 'a', artist: 'b'),
-      );
-      expect(await clips.handOver(), isFalse);
-      expect(_opened, isEmpty);
-    });
-
-    test('from the start: the position left is the song before', () async {
-      _transport
-        ..at(const Duration(seconds: 190))
-        ..holdsSong = false;
-      await clips.handOver();
-      expect(_opened.single['seconds'], 0);
-      leave();
-      now = now.add(const Duration(seconds: 224));
-      await comeBack();
-      expect(_transport.calls, ['next']);
-    });
-
-    test('never for a song nobody asked to play (the last one, loaded '
-        'quietly when Breeze opens)', () async {
-      _transport.asked = false;
-      expect(clips.takes('songAudio01'), isFalse);
-      expect(await clips.handOver(), isFalse);
-      expect(_opened, isEmpty);
-    });
-
-    test('takes only the song asked for', () {
-      expect(clips.takes('songAudio01'), isTrue);
-      expect(clips.takes('songAudio02'), isFalse);
-    });
-
-    test('« Clip » while the song plays here: Back before the end, it goes '
-        'on; at the end, the next one', () async {
-      _transport
-        ..start()
-        ..at(const Duration(seconds: 60));
-      await clips.open(_song);
-      leave();
-      now = now.add(const Duration(seconds: 30));
-      await comeBack();
-      expect(_transport.calls, ['pause', 'play']);
-
-      _transport.calls.clear();
-      await clips.open(_song);
-      leave();
-      now = now.add(const Duration(seconds: 162 + 6));
-      await comeBack();
-      expect(_transport.calls, ['pause', 'next']);
-    });
-
-    test('« Clip » pressed on a refused song goes on the same way', () async {
-      expect(await clips.open(_song), BreezeClipAnswer.opened);
-      leave();
-      now = now.add(const Duration(seconds: 226));
-      await comeBack();
-      expect(_transport.calls, ['next']);
-    });
-  });
-
   group('« Clip »', () {
     test(
       'pauses, opens Cirrus at the song\'s moment, plays again after',
@@ -382,6 +255,16 @@ void main() {
       expect(_opened, [
         {'videoId': 'songAudio01', 'seconds': 61},
       ]);
+    });
+
+    test('from the start when it did not load: the position left is the '
+        'song before', () async {
+      _transport
+        ..at(const Duration(seconds: 190))
+        ..holdsSong = false;
+      BreezeYoutubeCalm.refused();
+      expect(await clips.open(_song), BreezeClipAnswer.opened);
+      expect(_opened.single['seconds'], 0);
     });
 
     test('so does a song whose clip search is refused meanwhile', () async {
@@ -556,8 +439,6 @@ class _Transport extends BreezeTvTransport {
     calls.clear();
     _item = _song;
     _position = Duration.zero;
-    hasNext = true;
-    asked = true;
     holdsSong = true;
     _playing.add(false);
   }
@@ -567,16 +448,7 @@ class _Transport extends BreezeTvTransport {
   void now(MediaItem item) => _item = item;
 
   @override
-  bool hasNext = true;
-
-  @override
-  bool asked = true;
-
-  @override
   bool holdsSong = true;
-
-  @override
-  Future<void> next() async => calls.add('next');
 
   @override
   bool get playing => _playing.value;

@@ -432,10 +432,6 @@ class BreezeStreamResolver {
   final DateTime Function() _clock;
   final void Function(String line) _log;
 
-  /// Breeze 3.4.1: whether another app would play this song now, if YouTube
-  /// refused it here (Cirrus, on a TV).
-  bool Function(String songId) playedElsewhere = (_) => false;
-
   final pace = ResolvePace();
   final _inFlight = <String, Future<Object?>>{};
   final _failures = <String, ResolveFailure>{};
@@ -513,20 +509,6 @@ class BreezeStreamResolver {
   }) async {
     if (_inBackground && BreezeYoutubeCalm.on) {
       // Breeze 3.3: nobody waits for a song ahead; not a failure of it.
-      throw ResolveError(ResolveFailureKind.blocked, const [], Duration.zero);
-    }
-    if (BreezeYoutubeCalm.on && playedElsewhere(songId)) {
-      // Breeze 3.4.1: YouTube just refused; the other app plays the song,
-      // asking again would only make the refusal last.
-      _remember(
-        songId,
-        ResolveFailure(
-          kind: ResolveFailureKind.blocked,
-          at: _clock(),
-          cause: 'calm',
-          elapsed: Duration.zero,
-        ),
-      );
       throw ResolveError(ResolveFailureKind.blocked, const [], Duration.zero);
     }
     final limits = timeouts(phoneCeiling: phoneCeiling);

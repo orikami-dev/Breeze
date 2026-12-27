@@ -88,11 +88,7 @@ void main() {
   late List<String> logs;
   late List<Duration> waits;
 
-  PlaybackRecovery build(
-    FakePlayer player, {
-    int max = 4,
-    Future<bool> Function()? elsewhere,
-  }) {
+  PlaybackRecovery build(FakePlayer player, {int max = 4}) {
     final recovery = PlaybackRecovery(
       player,
       notify: toasts.add,
@@ -104,7 +100,6 @@ void main() {
         now = now.add(duration);
       },
       maxFailuresInARow: max,
-      elsewhere: elsewhere,
     );
     player.recovery = recovery;
     return recovery;
@@ -298,46 +293,6 @@ void main() {
         RecoveryMessageKind.retryingRefused,
         RecoveryMessageKind.stoppedRefused,
       ]);
-    });
-
-    test('Breeze 3.4.1: another app takes the song: no second try, no '
-        'message', () async {
-      final player = FakePlayer(['a', 'b'])
-        ..failing.add('a')
-        ..kinds['a'] = LoadFailureKind.refused;
-      final recovery = build(player, elsewhere: () async => true);
-
-      expect(await recovery.onLoadFailed('limited'), RecoveryOutcome.elsewhere);
-      expect(player.retries, 0);
-      expect(player.stopped, isTrue);
-      expect(waits, isEmpty);
-      expect(toasts, isEmpty);
-    });
-
-    test('Breeze 3.4.1: no app takes it: as before', () async {
-      final player = FakePlayer(['a', 'b'])
-        ..failing.add('a')
-        ..kinds['a'] = LoadFailureKind.refused;
-      final recovery = build(player, elsewhere: () async => false);
-
-      await recovery.onLoadFailed('limited');
-      expect(player.retries, 1);
-      expect(toasts.last.kind, RecoveryMessageKind.stoppedRefused);
-    });
-
-    test('Breeze 3.4.1: only a refusal sends a song elsewhere', () async {
-      var asked = 0;
-      final player = FakePlayer(['a', 'b'])..failing.add('a');
-      final recovery = build(
-        player,
-        elsewhere: () async {
-          asked++;
-          return true;
-        },
-      );
-      await recovery.onLoadFailed('gone');
-      expect(asked, 0);
-      expect(player.skips, 1);
     });
 
     test('the second try works: the music goes on', () async {

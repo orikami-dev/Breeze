@@ -20,7 +20,6 @@ import 'package:musify/ongaku/lecteur/playback_recovery.dart';
 import 'package:musify/ongaku/lecteur/stream_resolve.dart';
 import 'package:musify/ongaku/local/local_ids.dart';
 import 'package:musify/ongaku/tv/tv_capabilities.dart';
-import 'package:musify/ongaku/tv/tv_cirrus.dart';
 import 'package:musify/ongaku/tv/tv_mode.dart';
 import 'package:musify/services/audio_service.dart';
 import 'package:musify/services/common_services.dart';
@@ -41,13 +40,10 @@ class OndeaPlaybackRecovery {
     // Breeze 3.1.1: equalizer available? TV or low RAM? (asked once)
     unawaited(BreezePlaybackDevice.start());
     final player = _HandlerPlayer(handler);
-    final resolver = BreezeStreamResolver.instance
-      ..playedElsewhere = BreezeTvClips.instance.takes;
+    final resolver = BreezeStreamResolver.instance;
     final recovery = PlaybackRecovery(
       player,
       notify: _notify,
-      // Breeze 3.4.1: on a TV, Cirrus plays what YouTube refuses here.
-      elsewhere: BreezeTvClips.instance.handOver,
       // Breeze 3.1.1: with the network type and the stream's format (no id,
       // no title, no URL), for the owner's exported logs or adb logcat.
       log: (message, [error]) => logger.log(
