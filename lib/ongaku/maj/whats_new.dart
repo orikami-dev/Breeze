@@ -25,7 +25,7 @@ const breezeBundledNotesVersion = '3.4.1';
 const breezeBundledNotes = <String, List<String>>{
   'fr': [
     "Android TV : les écrans glissent en douceur de l'un à l'autre, le lecteur aussi",
-    "Android TV : quand YouTube refuse un titre, Cirrus prend le relais et la liste continue",
+    'Android TV : quand YouTube refuse un titre, Cirrus prend le relais et la liste continue',
     'Lecture : bien moins de demandes quand YouTube refuse un titre, et un message qui dit pourquoi',
   ],
   'en': [
