@@ -23,6 +23,8 @@
 
 <p align="center">
   <img src="docs/screenshots/tv-home.webp" width="420" alt="Home on Android TV">
+  <img src="docs/screenshots/tv-library.webp" width="420" alt="Library on Android TV">
+  <img src="docs/screenshots/tv-explore.webp" width="420" alt="Explore on Android TV">
   <img src="docs/screenshots/tv-player.webp" width="420" alt="Player on Android TV">
   <br><sub>On Android TV</sub>
 </p>
@@ -48,7 +50,7 @@ Breeze is a light, ad-free music player for Android with a glass design. It is a
 | 🧭 **Discovery** | Galaxy: your library in 3D, a star per artist, constellations from your playlists. A taste profile learned on your phone, a Daily Mix, new releases from the artists you follow, a monthly recap and a yearly one. Hide songs or artists you don't want to hear. |
 | 💾 **Storage** | Space used by category, a storage optimiser (duplicates, never played, lighter downloads), travel mode to download music for a trip, an offline radio made from your downloads. |
 | 📈 **Scrobbling** | Optional: send your listens to ListenBrainz or Last.fm (with your own Last.fm API key), or import your Last.fm history into your statistics. |
-| 🚗 **Everywhere** | Android Auto, Android TV and Google TV (built for the remote, with the same Home as in the car), Wear OS media controls, home screen widgets, a Quick Settings tile, phones, foldables (open, closed, half folded) and tablets. |
+| 🚗 **Everywhere** | Android Auto, Android TV and Google TV (built for the remote: what you choose is shown in large, tabs at the top of Library and Explore, the same Home sections as in the car), Wear OS media controls, home screen widgets, a Quick Settings tile, phones, foldables (open, closed, half folded) and tablets. |
 | 🔄 **Updates** | Offered in the app, checked before installation. |
 
 ### 🔒 Privacy
