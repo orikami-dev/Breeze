@@ -2046,10 +2046,17 @@ its whole screen again at each frame).
   button (`OndeaPlaybackRecovery.text`). Tried and dropped (build 3411):
   refused songs opening in Cirrus by themselves. Breeze's player was never on
   screen any more.
-* The cause is not known. It is not the TV's IPv6, as this file once said:
-  refused with it on 2026-12-28, and Dart tries IPv4 first anyway
-  (`staggeredLookup`). The refusals come and go, and on the TV they came
-  right after an opening, when Accueil was asking the most.
+* **The likely cause was Breeze** (TV's log, 2026-12-28): 55 downloads left
+  waiting started again 8 s after each opening, sixty requests refused in a
+  minute. Not the TV's IPv6, as this file once said: refused with it, and
+  every connection of Breeze was IPv4 (Dart tries it first).
+* **Downloads wait** (`DownloadTracker.refusing`, all devices): once YouTube
+  refuses, the songs nobody watches (`isUnwatchedDownload`: a resume, a
+  playlist, smart downloads) ask nothing and stay in the queue, and a refused
+  song does not count as a failed one (three openings dropped them for good).
+  They go on 30 s after the pause (`_resumeWhenCalm`). A song downloaded by
+  hand is still asked for. On a TV they start 2 min after the opening, with
+  20 s between two songs (`breezeDownloadRest`).
 * **A TV asks for little** (2026-12-28). Accueil made up to 41 requests (15
   for the mixes, 4 artists, 1 « Parce que », 21 for the discoveries on a
   Monday), at each part of the day, and again at every opening while nothing
@@ -2084,4 +2091,5 @@ its whole screen again at each frame).
   - The TV's own « remove animations » (read from Android: `BreezeTvLayer`
     turns the app's on for every TV) leaves a 120 ms fade.
 * Tests: `test/breeze_tv_transitions_test.dart`, `breeze_tv_cirrus_test.dart`,
-  `breeze_youtube_limits_test.dart`, `breeze_tv_quiet_home_test.dart`.
+  `breeze_youtube_limits_test.dart`, `breeze_tv_quiet_home_test.dart`,
+  `breeze_download_refused_test.dart`.

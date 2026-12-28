@@ -13,9 +13,9 @@ import 'package:musify/ongaku/navigation/ondea_cache.dart';
 
 /// Breeze 3.3: YouTube limits the requests of an address that asks too
 /// much, for a while. Going on asking keeps the limit on, so what nobody
-/// waits for (Accueil's mixes, the songs ahead) stops for [rest], and what
-/// is left goes to the song asked for now. A song that YouTube serves ends
-/// the pause.
+/// waits for (Accueil's mixes, the songs ahead, the downloads) stops for
+/// [rest], and what is left goes to the song asked for now. A song that
+/// YouTube serves ends the pause.
 ///
 /// Breeze 3.4.1: refused again after a pause, the next one is twice as long
 /// ([longest] at most), and all of it is remembered when the app is closed:
@@ -69,10 +69,13 @@ abstract final class BreezeYoutubeCalm {
   }
 
   /// Whether requests nobody waits for are paused.
-  static bool get on {
+  static bool get on => left > Duration.zero;
+
+  /// How long the pause still lasts.
+  static Duration get left {
     _remember();
-    final until = _until;
-    return until != null && clock().isBefore(until);
+    final left = _until?.difference(clock()) ?? Duration.zero;
+    return left.isNegative ? Duration.zero : left;
   }
 
   /// Refused more than once and no song served since: trying the same song

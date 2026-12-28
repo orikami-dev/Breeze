@@ -7,6 +7,7 @@ Studio: ORIKAMI.
 - Android TV: screens now glide from one to the next, the player too
 - Android TV: when YouTube refuses a song, the Clip button opens it in Cirrus
 - Playback: far fewer requests to YouTube, and a message that says why when it refuses a song
+- Downloads: they wait while YouTube refuses the requests, and no song is lost
 
 ## 3.4.0
 

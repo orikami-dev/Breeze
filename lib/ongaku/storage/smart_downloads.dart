@@ -12,9 +12,11 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:musify/main.dart' show logger;
+import 'package:musify/ongaku/lecteur/youtube_calm.dart';
 import 'package:musify/ongaku/storage/storage_policy.dart';
 import 'package:musify/ongaku/storage/storage_service.dart';
 import 'package:musify/ongaku/storage/storage_settings.dart';
+import 'package:musify/ongaku/tv/tv_mode.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/listening_stats_service.dart';
 import 'package:musify/services/playlist_download_service.dart';
@@ -28,6 +30,13 @@ bool get isSmartDownloadZone => Zone.current[_smartZoneKey] == true;
 /// Runs [download] as a smart download (resumed after a restart).
 Future<bool> runAsSmartDownload(Future<bool> Function() download) =>
     runZoned(download, zoneValues: {_smartZoneKey: true});
+
+/// Between two songs nobody waits for, on a TV: dozens in a row, at the
+/// opening, look like a robot's to YouTube.
+Future<void> breezeDownloadRest() async {
+  if (!BreezeTv.active.value) return;
+  await Future<void>.delayed(const Duration(seconds: 20));
+}
 
 /// A song the user downloaded by hand is no longer a smart download.
 Future<void> forgetSmartDownload(String? id) async {
@@ -58,7 +67,10 @@ class SmartDownloads {
   }
 
   static bool get _allowed =>
-      ondeaSmartDownloads.value && !offlineMode.value && ondeaOnFreeNetwork;
+      ondeaSmartDownloads.value &&
+      !offlineMode.value &&
+      ondeaOnFreeNetwork &&
+      !BreezeYoutubeCalm.on;
 
   /// The most played songs: this year's statistics, then the play counts
   /// of the listening history.
@@ -117,7 +129,8 @@ class SmartDownloads {
         budgetBytes: budget,
         estimate: (song) => estimateSongBytes(song, quality: quality),
       );
-      for (final song in plan) {
+      for (final (index, song) in plan.indexed) {
+        if (index > 0) await breezeDownloadRest();
         if (!_allowed) break;
         final ok = await runAsSmartDownload(
           () => makeSongOffline(Map<String, dynamic>.from(song)),

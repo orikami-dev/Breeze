@@ -13,11 +13,13 @@ import 'dart:async';
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:musify/main.dart' show logger;
+import 'package:musify/ongaku/lecteur/youtube_calm.dart';
 import 'package:musify/ongaku/local/local_ids.dart';
 import 'package:musify/ongaku/storage/optimiser/optimiser_service.dart';
 import 'package:musify/ongaku/storage/smart_downloads.dart';
 import 'package:musify/ongaku/storage/storage_service.dart';
 import 'package:musify/ongaku/storage/storage_settings.dart';
+import 'package:musify/ongaku/tv/tv_mode.dart';
 import 'package:musify/services/audio_service.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/playlist_download_service.dart';
@@ -66,7 +68,15 @@ Future<void> ondeaStartStorage(MusifyAudioHandler handler) async {
       if (!offlineMode.value) _resumeSoon();
     });
 
-    _resumeSoon(delay: const Duration(seconds: 8));
+    // Breeze 3.4.1: a TV is opened for a song, its requests come first.
+    _resumeSoon(
+      delay: BreezeTv.active.value
+          ? const Duration(minutes: 2)
+          : const Duration(seconds: 8),
+    );
+    storage.slots.addIdleListener(() {
+      if ((storage.tracker?.pending.value ?? 0) > 0) _resumeWhenCalm();
+    });
     SmartDownloads.schedule(delay: const Duration(seconds: 45));
     // Breeze 2.2 « Optimiser »: plays of downloads, the daily cleanup, the
     // size cap and an unfinished « Alléger les téléchargements ».
@@ -108,6 +118,13 @@ void _resumeSoon({Duration delay = const Duration(seconds: 3)}) {
   _resumeTimer = Timer(delay, () => unawaited(_resumeDownloads()));
 }
 
+/// Breeze 3.4.1: while YouTube refuses the requests, what is left waits for
+/// the end of the pause.
+void _resumeWhenCalm() {
+  if (!BreezeYoutubeCalm.on) return;
+  _resumeSoon(delay: BreezeYoutubeCalm.left + const Duration(seconds: 30));
+}
+
 /// Downloads cut short last time (app closed or killed, phone restarted)
 /// start again, each song once.
 Future<void> _resumeDownloads() async {
@@ -118,9 +135,11 @@ Future<void> _resumeDownloads() async {
         ? runAsSmartDownload(() => makeSongOffline(song))
         : makeSongOffline(song),
     isDone: isSongAlreadyOffline,
-    canContinue: () => !offlineMode.value,
+    canContinue: () => !offlineMode.value && !BreezeYoutubeCalm.on,
+    between: breezeDownloadRest,
     onPlaylistDone: offlinePlaylistService.checkAndAutoMarkOffline,
   );
+  _resumeWhenCalm();
   if (started > 0) {
     logger.log('Resumed $started downloads');
     unawaited(OndeaStorage.instance.refresh());

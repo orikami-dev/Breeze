@@ -16,6 +16,7 @@ import 'package:flutter/painting.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:musify/main.dart' show logger;
+import 'package:musify/ongaku/lecteur/youtube_calm.dart';
 import 'package:musify/ongaku/sources/source_ids.dart';
 import 'package:musify/ongaku/storage/artwork/cover_store.dart';
 import 'package:musify/ongaku/storage/download_flow.dart';
@@ -102,9 +103,14 @@ class OndeaStorage {
   Future<void> init() async {
     if (_started) return;
     _started = true;
-    _tracker = DownloadTracker(HiveDownloadQueueStore(), slots: slots)
-      ..holdDone = true
-      ..refresh();
+    _tracker =
+        DownloadTracker(
+            HiveDownloadQueueStore(),
+            slots: slots,
+            refusing: () => BreezeYoutubeCalm.on,
+          )
+          ..holdDone = true
+          ..refresh();
     // Breeze 2.3: the songs downloaded leave the queue once the list of
     // downloads holding them is on disk; the list is written as soon as the
     // last download of a batch ends.

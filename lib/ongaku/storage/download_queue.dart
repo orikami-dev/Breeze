@@ -80,9 +80,22 @@ String? _songId(Object? song) {
 /// a second request joins the first. Playlists being downloaded are kept
 /// too, so the songs not reached yet are downloaded after a restart.
 class DownloadTracker {
-  DownloadTracker(this.store, {this.maxAttempts = 3, this.slots});
+  DownloadTracker(
+    this.store, {
+    this.maxAttempts = 3,
+    this.slots,
+    this.refusing,
+  });
 
   final DownloadQueueStore store;
+
+  /// Breeze 3.4.1: whether YouTube refuses the requests for now. The songs
+  /// nobody watches (a playlist, a resume, smart downloads) then wait in the
+  /// store without asking anything, and a refused song is not one that
+  /// failed: it keeps its [maxAttempts].
+  final bool Function()? refusing;
+
+  bool get _refused => refusing?.call() ?? false;
 
   /// Breeze 2.3: a few downloads at once for the whole app; the other
   /// songs wait in the queue (and in the store) for their turn.
@@ -149,6 +162,8 @@ class DownloadTracker {
     if (running != null) return running;
 
     final cancelled = downloadCancelCheck();
+    final unwatched = smart || isUnwatchedDownload;
+    Future<bool> start() async => !(unwatched && _refused) && await download();
     final future = () async {
       await _remember(song! as Map, smart: smart);
       var ok = false;
@@ -156,10 +171,10 @@ class DownloadTracker {
       try {
         final limiter = slots;
         if (limiter == null) {
-          ok = await download();
+          ok = await start();
         } else {
           final result = await limiter.run(
-            download,
+            start,
             stillWanted: () => !cancelled(),
           );
           skipped = result == null;
@@ -170,7 +185,7 @@ class DownloadTracker {
       }
       if (skipped) {
         await _drop(id);
-      } else {
+      } else if (ok || !_refused) {
         await _finish(id, ok);
       }
       return ok;
@@ -183,11 +198,14 @@ class DownloadTracker {
   /// song at a time. [download] is the app's download, which calls [track]
   /// (a song marked `smart` should be downloaded as one); [isDone] says whether
   /// a song is already downloaded; [canContinue] stops the loop (offline
-  /// mode turned on); [onPlaylistDone] marks a playlist offline.
+  /// mode turned on, YouTube refusing: what is left stays in the store);
+  /// [between] waits between two songs; [onPlaylistDone] marks a playlist
+  /// offline.
   Future<int> resume({
     required Future<bool> Function(Map<String, dynamic> song) download,
     required bool Function(String id) isDone,
     bool Function()? canContinue,
+    Future<void> Function()? between,
     void Function(Map<String, dynamic> playlist)? onPlaylistDone,
   }) async {
     if (_resuming) return 0;
@@ -211,11 +229,17 @@ class DownloadTracker {
           await _finish(id, true, hold: false);
           continue;
         }
+        if (started > 0 && between != null) {
+          await between();
+          if (canContinue != null && !canContinue()) return started;
+        }
         started++;
         // [download] goes through [track] itself (Musify's download is
         // wrapped), which keeps the song in the store until it is done.
-        await download(song);
+        await runUnwatchedDownload(() => download(song));
       }
+      // The last one was refused: its playlist is not done.
+      if (canContinue != null && !canContinue()) return started;
       for (final playlist in playlists) {
         final songs = playlist['list'] as List? ?? const [];
         final allDone = songs.every((s) {

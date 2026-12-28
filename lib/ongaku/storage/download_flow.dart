@@ -161,6 +161,18 @@ bool Function() downloadCancelCheck() {
   };
 }
 
+const _unwatchedKey = #breezeDownloadUnwatched;
+
+/// Breeze 3.4.1: runs [action] (a song download) as one nobody waits for: it
+/// may wait for another day.
+Future<T> runUnwatchedDownload<T>(Future<T> Function() action) =>
+    runZoned(action, zoneValues: {_unwatchedKey: true});
+
+/// Whether the download started in this zone may wait: a resume, or a song
+/// of a playlist ([runCancellableDownload]).
+bool get isUnwatchedDownload =>
+    Zone.current[_unwatchedKey] == true || Zone.current[_cancelKey] != null;
+
 /// Writes something big (the list of downloads) at most once every
 /// [delay], and at the latest [maxDelay] after the first change, instead of
 /// at every change. [flush] writes now (end of a batch, app paused).
