@@ -25,6 +25,7 @@ import 'package:musify/ongaku/l10n/auto_strings.dart';
 import 'package:musify/ongaku/l10n/navigation_strings.dart';
 import 'package:musify/ongaku/l10n/reco_strings.dart';
 import 'package:musify/ongaku/reco/reco_home.dart';
+import 'package:musify/ongaku/tv/tv_mode.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/listening_stats_service.dart';
 import 'package:musify/services/playlists_manager.dart';
@@ -178,7 +179,8 @@ List<ArtistNews> bigScreenReleases(HomeFeed? feed) => mergeArtistNews(
 );
 
 /// The feed behind the mixes, the discoveries, the releases and « Parce
-/// que vous avez écouté »: the phone Home's.
+/// que vous avez écouté »: the phone Home's. A TV asks YouTube for them once
+/// a day ([HomeFeedController.sparing]).
 HomeFeedController bigScreenFeed({HomeFeedSource? source}) =>
     HomeFeedController(
       topSongs: _topSongs,
@@ -186,6 +188,7 @@ HomeFeedController bigScreenFeed({HomeFeedSource? source}) =>
       isOffline: () => offlineMode.value,
       source: source,
       reco: ondeaHomeReco,
+      sparing: BreezeTv.active.value,
     );
 
 List _topSongs() {

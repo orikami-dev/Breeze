@@ -15,6 +15,7 @@ import 'package:musify/ongaku/explore/explore_models.dart'
     show isSafeBrowseId, isSafeImageUrl;
 import 'package:musify/ongaku/home/home_shelves.dart' show topRecentArtists;
 import 'package:musify/ongaku/lecteur/playback_device.dart';
+import 'package:musify/ongaku/lecteur/youtube_calm.dart';
 import 'package:musify/ongaku/navigation/ondea_cache.dart';
 import 'package:musify/ongaku/reco/reco_engine.dart';
 import 'package:musify/ongaku/reco/taste_profile.dart';
@@ -690,6 +691,7 @@ class HomeFeedController extends ChangeNotifier {
     required this.isOffline,
     this.source,
     this.reco,
+    this.sparing = false,
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now,
        feed = HomeFeedCache.read();
@@ -703,6 +705,12 @@ class HomeFeedController extends ChangeNotifier {
 
   /// The taste profile's part (Ondéa recommendations), if any.
   final HomeReco? Function()? reco;
+
+  /// Breeze 3.4.1, a TV: as few requests to YouTube as Accueil can do with.
+  /// It is opened for a song, and up to forty requests went first. So: once
+  /// a day whatever the hour, once an hour while nothing comes back, never
+  /// while YouTube refuses the songs, and [songsFirst].
+  final bool sparing;
   final DateTime Function() _clock;
 
   HomeFeed? feed;
@@ -719,6 +727,29 @@ class HomeFeedController extends ChangeNotifier {
   /// Saved copies younger than this are not fetched again on opening.
   static const freshFor = Duration(minutes: 30);
 
+  /// When [sparing] asked last, whatever came back.
+  static const _askedKey = 'breeze_home_feed_asked';
+  static const _askAgainAfter = Duration(hours: 1);
+
+  /// The last copy is on screen: its renewal leaves this time to the songs
+  /// asked for at the opening.
+  @visibleForTesting
+  static Duration songsFirst = const Duration(minutes: 1);
+
+  Timer? _later;
+  bool _waited = false;
+
+  bool _spares(DateTime now) {
+    if (BreezeYoutubeCalm.on) return true;
+    final current = feed;
+    if (current == null) return false;
+    if (current.mixDay == dayKey(now)) return true;
+    final asked = DateTime.tryParse('${OndeaCache.read(_askedKey)}');
+    if (asked == null) return false;
+    final since = now.difference(asked);
+    return !since.isNegative && since < _askAgainAfter;
+  }
+
   Future<void> refresh({bool force = false}) async {
     if (loading) return;
     if (isOffline()) {
@@ -727,6 +758,18 @@ class HomeFeedController extends ChangeNotifier {
       return;
     }
     final now = _clock();
+    if (sparing && !force) {
+      if (_spares(now)) return;
+      if (feed != null && !_waited) {
+        _later ??= Timer(songsFirst, () {
+          _waited = true;
+          unawaited(refresh());
+        });
+        return;
+      }
+      await OndeaCache.write(_askedKey, now.toIso8601String());
+      if (_disposed || loading) return;
+    }
     final current = feed;
     HomeReco? taste;
     try {
@@ -778,6 +821,7 @@ class HomeFeedController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _later?.cancel();
     super.dispose();
   }
 }

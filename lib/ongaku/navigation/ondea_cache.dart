@@ -21,6 +21,9 @@ abstract final class OndeaCache {
 
   static Box? get _box => Hive.isBoxOpen(_boxName) ? Hive.box(_boxName) : null;
 
+  /// Whether anything can be read yet.
+  static bool get ready => _box != null;
+
   /// The decoded JSON saved under [key], or null.
   static Object? read(String key) {
     try {

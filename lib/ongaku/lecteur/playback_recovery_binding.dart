@@ -18,6 +18,7 @@ import 'package:musify/ongaku/lecteur/ondea_toast.dart';
 import 'package:musify/ongaku/lecteur/playback_device.dart';
 import 'package:musify/ongaku/lecteur/playback_recovery.dart';
 import 'package:musify/ongaku/lecteur/stream_resolve.dart';
+import 'package:musify/ongaku/lecteur/youtube_calm.dart';
 import 'package:musify/ongaku/local/local_ids.dart';
 import 'package:musify/ongaku/tv/tv_capabilities.dart';
 import 'package:musify/ongaku/tv/tv_mode.dart';
@@ -44,6 +45,7 @@ class OndeaPlaybackRecovery {
     final recovery = PlaybackRecovery(
       player,
       notify: _notify,
+      refusalLasts: () => BreezeYoutubeCalm.lasting,
       // Breeze 3.1.1: with the network type and the stream's format (no id,
       // no title, no URL), for the owner's exported logs or adb logcat.
       log: (message, [error]) => logger.log(

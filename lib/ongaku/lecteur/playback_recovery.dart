@@ -109,7 +109,8 @@ enum RecoveryOutcome {
 /// * Breeze 3.3: when YouTube limits the requests
 ///   ([LoadFailureKind.refused]), the same song is tried once more after
 ///   [refusedPause], then playback stops and says why: going through the
-///   queue would have every song refused.
+///   queue would have every song refused. Breeze 3.4.1: no second try once
+///   a refusal lasts ([refusalLasts]).
 /// * Between songs given up in a row the next one waits a little
 ///   ([pauseBeforeNext]): a broken network is no longer burnt through in
 ///   seconds.
@@ -126,6 +127,7 @@ class PlaybackRecovery {
     this.minStreakBeforeStop = const Duration(seconds: 60),
     this.retryPause = const Duration(seconds: 3),
     this.refusedPause = const Duration(seconds: 15),
+    this.refusalLasts,
   }) : _clock = clock ?? DateTime.now,
        _wait = wait ?? Future<void>.delayed;
 
@@ -145,6 +147,9 @@ class PlaybackRecovery {
   final Duration minStreakBeforeStop;
   final Duration retryPause;
   final Duration refusedPause;
+
+  /// YouTube refused other songs just before this one.
+  final bool Function()? refusalLasts;
 
   int _failuresInARow = 0;
   int _slowInARow = 0;
@@ -227,7 +232,12 @@ class PlaybackRecovery {
       'streak=$_failuresInARow+$_slowInARow',
       _cause(error),
     );
-    if (kind.transient && player.canRefreshStream && _reloadedKey != key) {
+    final hopeless =
+        kind == LoadFailureKind.refused && (refusalLasts?.call() ?? false);
+    if (kind.transient &&
+        !hopeless &&
+        player.canRefreshStream &&
+        _reloadedKey != key) {
       return _reload(key, kind);
     }
     return _giveUp(key, kind);

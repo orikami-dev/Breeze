@@ -113,8 +113,7 @@ class BreezeTvClips {
     final Duration at;
     if (match == null) {
       final refused = limited || BreezeYoutubeCalm.on;
-      // Breeze 3.4.1: YouTube refuses Breeze (its connection taken for a
-      // robot's, on a TV with IPv4 only) while Cirrus still plays: no
+      // Breeze 3.4.1: YouTube refuses Breeze while Cirrus still plays: no
       // search, the song itself opens there.
       final own = song.ownVideoId;
       if (!refused) return BreezeClipAnswer.failed;

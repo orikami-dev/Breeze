@@ -26,12 +26,12 @@ const breezeBundledNotes = <String, List<String>>{
   'fr': [
     "Android TV : les écrans glissent en douceur de l'un à l'autre, le lecteur aussi",
     "Android TV : quand YouTube refuse un titre, le bouton Clip l'ouvre dans Cirrus",
-    'Lecture : bien moins de demandes quand YouTube refuse un titre, et un message qui dit pourquoi',
+    'Lecture : bien moins de demandes à YouTube, et un message qui dit pourquoi quand il refuse un titre',
   ],
   'en': [
     'Android TV: screens now glide from one to the next, the player too',
     'Android TV: when YouTube refuses a song, the Clip button opens it in Cirrus',
-    'Playback: far fewer requests when YouTube refuses a song, and a message that says why',
+    'Playback: far fewer requests to YouTube, and a message that says why when it refuses a song',
   ],
 };
 

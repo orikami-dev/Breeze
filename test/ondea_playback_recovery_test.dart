@@ -295,6 +295,27 @@ void main() {
       ]);
     });
 
+    test('Breeze 3.4.1: refused before already: no second try, it stops and '
+        'says why at once', () async {
+      final player = FakePlayer(['a', 'b'])
+        ..failing.addAll(['a', 'b'])
+        ..kinds['a'] = LoadFailureKind.refused;
+      final recovery = PlaybackRecovery(
+        player,
+        notify: toasts.add,
+        clock: () => now,
+        wait: (duration) async => waits.add(duration),
+        refusalLasts: () => true,
+      );
+      player.recovery = recovery;
+
+      expect(await recovery.onLoadFailed('limited'), RecoveryOutcome.stopped);
+      expect(player.retries, 0);
+      expect(waits, isEmpty);
+      expect(player.stopped, isTrue);
+      expect(toasts.single.kind, RecoveryMessageKind.stoppedRefused);
+    });
+
     test('the second try works: the music goes on', () async {
       final player = FakePlayer(['a', 'b'])
         ..failing.add('a')

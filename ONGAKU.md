@@ -2033,10 +2033,9 @@ its whole screen again at each frame).
 
 ## Breeze 3.4.1: a TV refused by YouTube, moves between the screens
 
-* **YouTube refuses Breeze** (« not a bot ») on a connection as such, not for
-  a quantity: seen on a TV with IPv4 only while a phone on the same Wi-Fi
-  (IPv6) plays. Nothing in Breeze lifts it, and it never tries to get round
-  the check. What it does: a refused song costs 7 requests at most (it was
+* **YouTube refuses Breeze** (« not a bot ») for a while, seen on a TV while a
+  phone on the same Wi-Fi plays. Nothing in Breeze lifts it, and it never
+  tries to get round the check. What it does: a refused song costs 7 requests at most (it was
   32: the renewed addresses were tried for each client and each retry), the
   message and the journal say that it is a refusal (`page=bot-check` or
   `limit`, and YouTube's own words, in « Breeze resolve: failed »).
@@ -2047,9 +2046,25 @@ its whole screen again at each frame).
   button (`OndeaPlaybackRecovery.text`). Tried and dropped (build 3411):
   refused songs opening in Cirrus by themselves. Breeze's player was never on
   screen any more.
-* Seen on Orikami's TV: it gets an IPv6 address when it joins the Wi-Fi, may
-  lose it minutes later while staying connected, and is then refused. A
-  restart of the TV brought the music back.
+* The cause is not known. It is not the TV's IPv6, as this file once said:
+  refused with it on 2026-12-28, and Dart tries IPv4 first anyway
+  (`staggeredLookup`). The refusals come and go, and on the TV they came
+  right after an opening, when Accueil was asking the most.
+* **A TV asks for little** (2026-12-28). Accueil made up to 41 requests (15
+  for the mixes, 4 artists, 1 « Parce que », 21 for the discoveries on a
+  Monday), at each part of the day, and again at every opening while nothing
+  came back. `HomeFeedController.sparing` (`bigScreenFeed`, on a TV): once a
+  day, a minute after the opening (`songsFirst`: the last copy is on screen),
+  once an hour while nothing comes back, never while YouTube refuses songs.
+  Phones and cars are as before.
+* **The pause lasts** (`BreezeYoutubeCalm`, all devices): 5 min, then twice as
+  long each time YouTube refuses again after it, an hour at most, and it is
+  kept in Hive (`breeze_youtube_calm`) when Breeze is closed. Only what
+  nobody waits for is paused. Once a refusal lasts, a song is no longer tried
+  a second time 15 s later (`PlaybackRecovery.refusalLasts`).
+* Decided against (Orikami was told): the sound of a song through Cirrus.
+  Its engine answers YouTube's check by itself, so this would be getting
+  round the check from Breeze. Nor another address or another client.
 * **Moves** (Orikami, 2026-12-27: « passer d'un écran à l'autre est très
   direct »), TV only: `BreezeTvReveal` (`lib/ongaku/tv/tv_motion.dart`). A
   page slides 36 from the right in 260 ms under a veil of the background,
@@ -2069,4 +2084,4 @@ its whole screen again at each frame).
   - The TV's own « remove animations » (read from Android: `BreezeTvLayer`
     turns the app's on for every TV) leaves a 120 ms fade.
 * Tests: `test/breeze_tv_transitions_test.dart`, `breeze_tv_cirrus_test.dart`,
-  `breeze_youtube_limits_test.dart`.
+  `breeze_youtube_limits_test.dart`, `breeze_tv_quiet_home_test.dart`.
