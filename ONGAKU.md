@@ -2090,6 +2090,18 @@ its whole screen again at each frame).
   - The focus ring, drawn above the pages, follows through `BreezeTvMoved`.
   - The TV's own « remove animations » (read from Android: `BreezeTvLayer`
     turns the app's on for every TV) leaves a 120 ms fade.
+* **The title beside the back arrow** (Orikami, 2026-12-29: « le texte est en
+  dessous de la flèche de retour au lieu d'être à sa droite »), everywhere.
+  `OngakuLargeTitle(showBack: true)` puts the arrow in the title's row; the
+  title and the hairline are as high as on a tab, and the drawing of the
+  arrow starts where the hairline does (its touch target, 44 high, starts in
+  the margin). A title too wide goes from 34 down to 25 before it is cut.
+  Settings opened from Home is a branch, not a route: `OndeaSettingsHost`
+  gives it the same arrow through `OngakuBackScope`, on the left pane only
+  when there are two. The coloured pages of Explorer (`explore_browse_page`)
+  follow. Left as they are: the pages that open on a large cover (playlist,
+  mix, podcast, radio station, server album), whose title is centred under
+  it.
 * Tests: `test/breeze_tv_transitions_test.dart`, `breeze_tv_cirrus_test.dart`,
   `breeze_youtube_limits_test.dart`, `breeze_tv_quiet_home_test.dart`,
-  `breeze_download_refused_test.dart`.
+  `breeze_download_refused_test.dart`, `breeze_back_title_test.dart`.

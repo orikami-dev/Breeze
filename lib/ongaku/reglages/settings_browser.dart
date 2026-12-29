@@ -164,6 +164,10 @@ class _OndeaSettingsBrowserState extends State<OndeaSettingsBrowser> {
     );
   }
 
+  /// Pushed above another page, or opened from Home (its host closes it).
+  bool get _showBack =>
+      widget.showBack || OngakuBackScope.maybeOf(context) != null;
+
   /// A category page pushed on a narrow screen that becomes wide (the
   /// phone is unfolded): the root behind it shows both panes, with this
   /// category chosen.
@@ -209,7 +213,7 @@ class _OndeaSettingsBrowserState extends State<OndeaSettingsBrowser> {
   Widget _page(BuildContext context, String title, Widget content) {
     return Column(
       children: [
-        OngakuLargeTitle(title: title, showBack: widget.showBack),
+        OngakuLargeTitle(title: title, showBack: _showBack),
         Expanded(
           child: _scroll(context, content, maxWidth: widget.maxContentWidth),
         ),
@@ -269,7 +273,7 @@ class _OndeaSettingsBrowserState extends State<OndeaSettingsBrowser> {
   Widget _rootPage(BuildContext context) {
     return Column(
       children: [
-        OngakuLargeTitle(title: widget.title, showBack: widget.showBack),
+        OngakuLargeTitle(title: widget.title, showBack: _showBack),
         Expanded(
           child: LayoutBuilder(
             builder: (context, constraints) {
@@ -348,10 +352,7 @@ class _OndeaSettingsBrowserState extends State<OndeaSettingsBrowser> {
               width: leftWidth,
               child: Column(
                 children: [
-                  OngakuLargeTitle(
-                    title: widget.title,
-                    showBack: widget.showBack,
-                  ),
+                  OngakuLargeTitle(title: widget.title, showBack: _showBack),
                   Expanded(
                     child: LayoutBuilder(
                       builder: (context, constraints) => _scroll(

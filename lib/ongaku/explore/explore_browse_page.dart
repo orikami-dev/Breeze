@@ -351,45 +351,55 @@ class _Header extends StatelessWidget {
             ),
           ),
         Padding(
-          padding: EdgeInsets.fromLTRB(margin, top + 6, margin, 24),
+          padding: EdgeInsets.fromLTRB(margin, top + 27, margin, 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Semantics(
-                button: true,
-                label: strings.back,
-                excludeSemantics: true,
-                child: OngakuPressable(
-                  onTap: () => Navigator.of(context).maybePop(),
-                  child: Container(
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.black.withValues(alpha: 0.22),
-                    ),
-                    child: const Icon(
-                      Icons.arrow_back_ios_new_rounded,
-                      size: 19,
-                      color: Colors.white,
+              // Breeze 3.4.1: the title beside the arrow, like every page.
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Semantics(
+                    button: true,
+                    label: strings.back,
+                    excludeSemantics: true,
+                    child: OngakuPressable(
+                      onTap: () => Navigator.of(context).maybePop(),
+                      child: Container(
+                        width: 38,
+                        height: 38,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.black.withValues(alpha: 0.22),
+                        ),
+                        child: const Icon(
+                          Icons.arrow_back_ios_new_rounded,
+                          size: 19,
+                          color: Colors.white,
+                        ),
+                      ),
                     ),
                   ),
-                ),
-              ),
-              const SizedBox(height: 46),
-              Text(
-                title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontFamily: 'Inter',
-                  color: Colors.white,
-                  fontSize: 34,
-                  height: 1.08,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -1.1,
-                  shadows: [Shadow(color: Color(0x40000000), blurRadius: 12)],
-                ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        color: Colors.white,
+                        fontSize: 34,
+                        height: 1.08,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -1.1,
+                        shadows: [
+                          Shadow(color: Color(0x40000000), blurRadius: 12),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 14),
               AnimatedOpacity(

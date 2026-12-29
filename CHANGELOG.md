@@ -8,6 +8,7 @@ Studio: ORIKAMI.
 - Android TV: when YouTube refuses a song, the Clip button opens it in Cirrus
 - Playback: far fewer requests to YouTube, and a message that says why when it refuses a song
 - Downloads: they wait while YouTube refuses the requests, and no song is lost
+- Pages: the title now stands to the right of the back arrow, on the same line
 
 ## 3.4.0
 

@@ -8,6 +8,8 @@
  *     (at your option) any later version. See <https://www.gnu.org/licenses/>.
  */
 
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/ongaku/l10n/navigation_strings.dart';
 import 'package:musify/ongaku/profils/profils_sheet.dart';
@@ -50,43 +52,55 @@ class OngakuLargeTitle extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final margin = (ongakuPageMargin(context) - parentInset).clamp(0.0, 64.0);
     final top = includeStatusBar ? MediaQuery.paddingOf(context).top : 0.0;
-    // Settings opened from Home is not a route: its host closes it.
-    final scopeBack = OngakuBackScope.maybeOf(context);
-    final back = showBack || scopeBack != null;
+    // The chevron's touch target starts in the page margin; its drawing (6
+    // inside the icon) starts where the hairline does.
+    final reach = math.min<double>(margin, showBack ? 16 : 0);
+    final style = TextStyle(
+      fontFamily: 'Inter',
+      color: colorScheme.onSurface,
+      fontSize: 34,
+      fontWeight: FontWeight.w800,
+      letterSpacing: -1.1,
+      height: 1.1,
+    );
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(
-        margin,
-        top + (back ? 16 : 28),
-        margin,
-        0,
-      ),
+      // The chevron's row is taller than the title: 4 less above it, and
+      // the title is as high on the screen as a tab's.
+      padding: EdgeInsets.only(top: top + (showBack ? 24 : 28)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              if (back) OngakuBackButton(onTap: scopeBack),
-              Expanded(
-                child: Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    color: colorScheme.onSurface,
-                    fontSize: 34,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -1.1,
-                    height: 1.1,
-                  ),
+          Padding(
+            padding: EdgeInsetsDirectional.only(
+              start: margin - reach,
+              end: margin,
+            ),
+            child: Row(
+              children: [
+                if (showBack) OngakuBackButton(inset: math.max(0, reach - 6)),
+                Expanded(
+                  child: showBack
+                      ? _BesideBackTitle(title, style: style)
+                      : Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: style,
+                        ),
                 ),
-              ),
-              ?trailing,
-            ],
+                ?trailing,
+              ],
+            ),
           ),
           Padding(
-            padding: const EdgeInsets.only(top: 10),
+            // Under a chevron's row too, the hairline is as high as a tab's.
+            padding: EdgeInsets.fromLTRB(
+              margin,
+              showBack ? 7.4 : 10,
+              margin,
+              0,
+            ),
             child: Divider(
               height: 1,
               thickness: 0.5,
@@ -99,19 +113,64 @@ class OngakuLargeTitle extends StatelessWidget {
   }
 }
 
-/// Back chevron in the accent colour, left aligned with the page margin.
-class OngakuBackButton extends StatelessWidget {
-  const OngakuBackButton({super.key, this.onTap});
+/// The title next to the back chevron, which takes some of its room: a
+/// title too wide gets smaller, down to [_smallest], before it is cut.
+class _BesideBackTitle extends StatelessWidget {
+  const _BesideBackTitle(this.title, {required this.style});
 
-  /// Defaults to popping the route.
-  final VoidCallback? onTap;
+  final String title;
+  final TextStyle style;
+
+  static const _smallest = 25.0;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final painter = TextPainter(
+          text: TextSpan(
+            text: title,
+            style: DefaultTextStyle.of(context).style.merge(style),
+          ),
+          maxLines: 1,
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+        )..layout();
+        final width = painter.width;
+        painter.dispose();
+        final full = style.fontSize!;
+        final size = width <= constraints.maxWidth
+            ? full
+            // A hair under what fits, for the rounding of the letters.
+            : math.max(_smallest, full * constraints.maxWidth / width * 0.99);
+        return Text(
+          title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: style.copyWith(
+            fontSize: size,
+            letterSpacing: style.letterSpacing! * size / full,
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Back chevron in the accent colour, lined up with the page margin.
+class OngakuBackButton extends StatelessWidget {
+  const OngakuBackButton({super.key, this.inset = 0});
+
+  /// Touch room before the chevron, taken in the page margin.
+  final double inset;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final label = NavigationStrings.of(context).back;
+    final onBack = OngakuBackScope.maybeOf(context);
     return Align(
-      alignment: Alignment.centerLeft,
+      alignment: AlignmentDirectional.centerStart,
       child: Tooltip(
         message: label,
         child: Semantics(
@@ -119,9 +178,9 @@ class OngakuBackButton extends StatelessWidget {
           label: label,
           excludeSemantics: true,
           child: OngakuPressable(
-            onTap: onTap ?? () => Navigator.of(context).maybePop(),
+            onTap: onBack ?? () => Navigator.of(context).maybePop(),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(0, 8, 12, 8),
+              padding: EdgeInsetsDirectional.fromSTEB(inset, 11, 12, 11),
               child: Icon(
                 Icons.arrow_back_ios_new_rounded,
                 size: 22,
@@ -135,8 +194,8 @@ class OngakuBackButton extends StatelessWidget {
   }
 }
 
-/// Gives the large title of a page that is not a route (Settings opened
-/// from Home) a back chevron that runs [onBack].
+/// Around a page that is not a route (Settings opened from Home): its back
+/// chevron runs [onBack] instead of closing the route.
 class OngakuBackScope extends InheritedWidget {
   const OngakuBackScope({
     super.key,
