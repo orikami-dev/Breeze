@@ -9,6 +9,7 @@
  */
 
 import 'package:material_ui/material_ui.dart';
+import 'package:musify/ongaku/l10n/navigation_strings.dart';
 import 'package:musify/ongaku/profils/profils_sheet.dart';
 import 'package:musify/ongaku/theme/ongaku_motion.dart';
 import 'package:musify/ongaku/tv/tv_focus.dart';
@@ -34,7 +35,7 @@ class OngakuLargeTitle extends StatelessWidget {
   final String title;
   final Widget? trailing;
 
-  /// Pushed pages: a back chevron above the title.
+  /// Pushed pages: a back chevron on the left of the title.
   final bool showBack;
 
   /// False when a parent (an AppBar) already leaves room for the status bar.
@@ -49,24 +50,23 @@ class OngakuLargeTitle extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final margin = (ongakuPageMargin(context) - parentInset).clamp(0.0, 64.0);
     final top = includeStatusBar ? MediaQuery.paddingOf(context).top : 0.0;
+    // Settings opened from Home is not a route: its host closes it.
+    final scopeBack = OngakuBackScope.maybeOf(context);
+    final back = showBack || scopeBack != null;
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
         margin,
-        top + (showBack ? 8 : 28),
+        top + (back ? 16 : 28),
         margin,
         0,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (showBack)
-            const Padding(
-              padding: EdgeInsets.only(bottom: 6),
-              child: OngakuBackButton(),
-            ),
           Row(
             children: [
+              if (back) OngakuBackButton(onTap: scopeBack),
               Expanded(
                 child: Text(
                   title,
@@ -101,26 +101,56 @@ class OngakuLargeTitle extends StatelessWidget {
 
 /// Back chevron in the accent colour, left aligned with the page margin.
 class OngakuBackButton extends StatelessWidget {
-  const OngakuBackButton({super.key});
+  const OngakuBackButton({super.key, this.onTap});
+
+  /// Defaults to popping the route.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final label = NavigationStrings.of(context).back;
     return Align(
       alignment: Alignment.centerLeft,
-      child: OngakuPressable(
-        onTap: () => Navigator.of(context).maybePop(),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(0, 8, 16, 8),
-          child: Icon(
-            Icons.arrow_back_ios_new_rounded,
-            size: 22,
-            color: colorScheme.primary,
+      child: Tooltip(
+        message: label,
+        child: Semantics(
+          button: true,
+          label: label,
+          excludeSemantics: true,
+          child: OngakuPressable(
+            onTap: onTap ?? () => Navigator.of(context).maybePop(),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(0, 8, 12, 8),
+              child: Icon(
+                Icons.arrow_back_ios_new_rounded,
+                size: 22,
+                color: colorScheme.primary,
+              ),
+            ),
           ),
         ),
       ),
     );
   }
+}
+
+/// Gives the large title of a page that is not a route (Settings opened
+/// from Home) a back chevron that runs [onBack].
+class OngakuBackScope extends InheritedWidget {
+  const OngakuBackScope({
+    super.key,
+    required this.onBack,
+    required super.child,
+  });
+
+  final VoidCallback onBack;
+
+  static VoidCallback? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<OngakuBackScope>()?.onBack;
+
+  @override
+  bool updateShouldNotify(OngakuBackScope oldWidget) => false;
 }
 
 /// Round button next to Home's title. Breeze 3.0: the avatar of the

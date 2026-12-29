@@ -463,69 +463,24 @@ class _OndeaBranchContainerState extends State<OndeaBranchContainer>
   }
 }
 
-/// Settings page root: Musify's page as it is, with a back chevron above
-/// its large title since it is no longer a tab.
+/// Settings page root: Musify's page as it is, with a back chevron on the
+/// left of its large title since it is no longer a tab.
 class OndeaSettingsHost extends StatelessWidget {
   const OndeaSettingsHost({super.key, required this.child});
 
   final Widget child;
 
-  static const _backRow = 46.0;
-
   @override
   Widget build(BuildContext context) {
-    // Breeze 3.0: on a TV, Back and the rail close Settings: no chevron.
-    if (BreezeTv.active.value) {
-      return Material(
-        color: Theme.of(context).scaffoldBackgroundColor,
-        child: child,
-      );
-    }
-    final media = MediaQuery.of(context);
-    final top = media.padding.top;
-    final margin = ongakuPageMargin(context);
-    final colorScheme = Theme.of(context).colorScheme;
-    final label = NavigationStrings.of(context).back;
     return Material(
       color: Theme.of(context).scaffoldBackgroundColor,
-      child: Stack(
-        children: [
-          // The page lays its title out under the chevron: the status bar
-          // inset it reads is made taller by the chevron's row.
-          MediaQuery(
-            data: media.copyWith(
-              padding: media.padding.copyWith(top: top + _backRow - 20),
-              viewPadding: media.viewPadding.copyWith(
-                top: media.viewPadding.top + _backRow - 20,
-              ),
+      // Breeze 3.0: on a TV, Back and the rail close Settings: no chevron.
+      child: BreezeTv.active.value
+          ? child
+          : OngakuBackScope(
+              onBack: () => ondeaCloseSettings(context),
+              child: child,
             ),
-            child: child,
-          ),
-          Positioned(
-            top: top + 6,
-            left: margin - 10,
-            child: Tooltip(
-              message: label,
-              child: Semantics(
-                button: true,
-                label: label,
-                excludeSemantics: true,
-                child: OngakuPressable(
-                  onTap: () => ondeaCloseSettings(context),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(10, 8, 16, 8),
-                    child: Icon(
-                      Icons.arrow_back_ios_new_rounded,
-                      size: 22,
-                      color: colorScheme.primary,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
