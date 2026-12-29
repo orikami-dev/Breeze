@@ -1,34 +1,36 @@
 {
-  "version": "3.4.0",
-  "url": "https://github.com/orikami-dev/breeze/releases/download/v3.4.0/Breeze.apk",
-  "sha256": "226b669b6b6476fd182c6d0dd681ea694af7e3ec2ddb0e5032dc13b720a9fb7c",
-  "size": 15628768,
+  "version": "3.4.1",
+  "url": "https://github.com/orikami-dev/breeze/releases/download/v3.4.1/Breeze.apk",
+  "sha256": "003836a0d7b8e95e58f77a54f4fa70e14c85bfa1b96c6e1d804a2f69877f3fef",
+  "size": 15641576,
   "apks": {
     "arm64-v8a": {
-      "url": "https://github.com/orikami-dev/breeze/releases/download/v3.4.0/Breeze.apk",
-      "sha256": "226b669b6b6476fd182c6d0dd681ea694af7e3ec2ddb0e5032dc13b720a9fb7c",
-      "size": 15628768
+      "url": "https://github.com/orikami-dev/breeze/releases/download/v3.4.1/Breeze.apk",
+      "sha256": "003836a0d7b8e95e58f77a54f4fa70e14c85bfa1b96c6e1d804a2f69877f3fef",
+      "size": 15641576
     },
     "armeabi-v7a": {
-      "url": "https://github.com/orikami-dev/breeze/releases/download/v3.4.0/Breeze-armeabi-v7a.apk",
-      "sha256": "5bf25c08f1db802b6282057c7696b196d2aa3c1fcb90ca23499a98d5e54ed1cd",
-      "size": 15831282
+      "url": "https://github.com/orikami-dev/breeze/releases/download/v3.4.1/Breeze-armeabi-v7a.apk",
+      "sha256": "95c433841934237054631452711f22a25504f258ab2196a2e53ddc38914e47db",
+      "size": 15843210
     }
   },
-  "date": "2026-12-27",
+  "date": "2026-12-29",
   "major": false,
   "notes": {
     "fr": [
-      "Android TV : l'accueil montre en grand ce que vous choisissez, avec les rangées juste dessous",
-      "Android TV : la Bibliothèque et Explorer ont un bandeau d'onglets en haut, et le contenu suit la télécommande",
-      "Android TV : bouton « Plus » dans le lecteur, avec le minuteur, la vitesse, l'aléatoire, la répétition, les playlists et le mix",
-      "Android TV : un message clair quand YouTube limite les demandes à l'ouverture d'un lien"
+      "Android TV : les écrans glissent en douceur de l'un à l'autre, le lecteur aussi",
+      "Android TV : quand YouTube refuse un titre, le bouton Clip l'ouvre dans Cirrus",
+      "Lecture : bien moins de demandes à YouTube, et un message qui dit pourquoi quand il refuse un titre",
+      "Téléchargements : ils attendent quand YouTube refuse les demandes, et aucun titre ne se perd",
+      "Pages : le titre se place à droite de la flèche de retour, sur la même ligne"
     ],
     "en": [
-      "Android TV: Home shows what you choose in large, with the rows right under it",
-      "Android TV: Library and Explore have a strip of tabs at the top, and the content follows the remote",
-      "Android TV: a More button in the player, with the sleep timer, speed, shuffle, repeat, playlists and mix",
-      "Android TV: a clear message when YouTube limits the requests as a link opens"
+      "Android TV: screens now glide from one to the next, the player too",
+      "Android TV: when YouTube refuses a song, the Clip button opens it in Cirrus",
+      "Playback: far fewer requests to YouTube, and a message that says why when it refuses a song",
+      "Downloads: they wait while YouTube refuses the requests, and no song is lost",
+      "Pages: the title now stands to the right of the back arrow, on the same line"
     ]
   },
   "announcementurl": null
